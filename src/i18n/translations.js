@@ -79,7 +79,6 @@ export const translations = {
     // --- profile ---
     searchFriendsPlaceholder: { pt: "Pesquisar amigos...", en: "Search friends..." },
     friendsSearchNoResults: { pt: "Nenhum amigo encontrado", en: "No friends found" },
-    friendsSubtitle: { pt: "{count} amigos com lista de jogos pública", en: "{count} friends with a public game list" },
     friendGamesStatus: { pt: "{count} jogos · {status}", en: "{count} games · {status}" },
     friendCommonPill: { pt: "{count} em comum", en: "{count} in common" },
     friendTabCommon: { pt: "Em comum {count}", en: "In common {count}" },
@@ -141,7 +140,6 @@ export const translations = {
     unpinGame: { pt: "Desfixar jogo", en: "Unpin game" },
 
     // --- biblioteca (redesign) ---
-    librarySubtitle: { pt: "{count} jogos · {completed} completos", en: "{count} games · {completed} perfected" },
     allGamesSeparator: { pt: "Todos os jogos", en: "All games" },
     moreFilters: { pt: "Mais filtros", en: "More filters" },
     sortButton: { pt: "Ordenar: {sort}", en: "Sort: {sort}" },
@@ -255,6 +253,7 @@ export const translations = {
     platformSteam: { pt: "Steam", en: "Steam" },
     platformRa: { pt: "RetroAchievements", en: "RetroAchievements" },
     choosePlatform: { pt: "Escolha a plataforma", en: "Choose a platform" },
+    switchPlatformTo: { pt: "Toque para trocar para {platform}", en: "Tap to switch to {platform}" },
     raWelcomeSubtitle: { pt: "Dois passos para ver suas conquistas do RetroAchievements.", en: "Two steps to see your RetroAchievements progress." },
     raStepKeyTitle: { pt: "Sua Web API Key do RA", en: "Your RA Web API Key" },
     raOpenSettings: { pt: "Obter chave no RetroAchievements", en: "Get a key on RetroAchievements" },
@@ -346,7 +345,6 @@ export const translations = {
     wtpIncludesWithoutAch: { pt: "Inclui sem conquistas", en: "Includes no achievements" },
     surpriseMe: { pt: "Sortear", en: "Random" },
     myGames: { pt: "Meus jogos", en: "My games" },
-    completedCount: { pt: "{n} completos", en: "{n} perfected" },
     removeFilter: { pt: "Tirar filtro: {filter}", en: "Remove filter: {filter}" },
     gameMoreInfo: { pt: "Detalhes de {name}", en: "Details of {name}" },
     pinShort: { pt: "Fixar", en: "Pin" },

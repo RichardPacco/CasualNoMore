@@ -19,6 +19,7 @@ import { compareText } from "@/src/utils/compareText";
 import { openLink } from "@/src/utils/openLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Pressable from "@/src/components/ui/Pressable";
 
@@ -97,10 +98,9 @@ export default function GameList({ navigation, route }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- só na troca de plataforma
     }, [active]);
     const [refreshing, setRefreshing] = useState(false);
-    // painéis: filtros, ordenação e troca de plataforma
+    // painéis: filtros e ordenação
     const [sheetVisible, setSheetVisible] = useState(false);
     const [sortVisible, setSortVisible] = useState(false);
-    const [platformVisible, setPlatformVisible] = useState(false);
 
     // "Quero jogar" volta para cá com a plataforma escolhida no topo dela
     const requestedPlatform = route.params?.platform;
@@ -129,6 +129,11 @@ export default function GameList({ navigation, route }) {
         }, 1000);
         return () => clearTimeout(timer);
     }, [canPreload, navigation]);
+
+    // A troca de plataforma anima a lista; abrir a tela, não
+    const switched = useRef(false);
+    const firstActive = useRef(active);
+    if (active !== firstActive.current) switched.current = true;
 
     // jogo com os detalhes abertos (um por vez)
     const [expandedKey, setExpandedKey] = useState(null);
@@ -349,22 +354,16 @@ export default function GameList({ navigation, route }) {
         </Pressable>
     );
 
-    // Topo: a plataforma; com mais de uma conectada, tocar nela abre a troca
+    // Topo: a plataforma; com mais de uma conectada, tocar nela troca para a
+    // próxima (com duas, alterna entre elas)
+    const nextPlatform = platforms.length > 1
+        ? platforms[(platforms.indexOf(active) + 1) % platforms.length]
+        : null;
     const topBarTitle = {
         title: getPlatform(active).label,
-        onTitlePress: platforms.length > 1 ? () => setPlatformVisible(true) : null,
+        onTitlePress: nextPlatform ? () => setActive(nextPlatform) : null,
+        nextTitle: nextPlatform ? getPlatform(nextPlatform).label : null,
     };
-    const platformSheet = (
-        <RadioSheet
-            visible={platformVisible}
-            onClose={() => setPlatformVisible(false)}
-            title={tr("choosePlatform")}
-            options={platforms.map(p => ({ value: p, label: getPlatform(p).label }))}
-            selected={active}
-            // fecha já: a troca pode cair na tela de primeira sincronização
-            onSelect={(p) => { setPlatformVisible(false); setActive(p); }}
-        />
-    );
 
     // Primeira sincronização (banco ainda vazio): título, card de progresso e
     // linhas-esqueleto no lugar da lista (redesign, prancheta 13).
@@ -407,7 +406,6 @@ export default function GameList({ navigation, route }) {
                         ))}
                     </View>
                 </View>
-                {platformSheet}
             </View>
         );
     }
@@ -421,7 +419,6 @@ export default function GameList({ navigation, route }) {
 
     const filterLabel = (value) => filterOptions.find(o => o.value === value)?.label ?? value;
     const sortLabel = sortOptions.find(o => o.value === sort)?.label ?? "";
-    const completedCount = games.filter(isCompleted).length;
 
     // Filtros ligados, mostrados acima da lista com o X para tirar
     const activeFilters = [
@@ -489,18 +486,13 @@ export default function GameList({ navigation, route }) {
                         dir={sort === "name" ? "asc" : "desc"}
                         onPress={() => setSortVisible(true)}
                         accessibilityLabel={tr("sortButton", { sort: sortLabel })}
-                    >
-                        {/* no RA, o total já está na aba */}
-                        <Text style={styles.summary}>
-                            {active === "ra"
-                                ? tr("completedCount", { n: completedCount })
-                                : tr("librarySubtitle", { count: games.length, completed: completedCount })}
-                        </Text>
-                    </SortLine>
+                    />
                     <ActiveFilters items={activeFilters} />
                 </View>
             </View>
 
+            {/* a lista da outra plataforma aparece com um fade rápido */}
+            <Animated.View key={active} entering={switched.current ? FadeIn.duration(220) : undefined} style={{ flex: 1 }}>
             <PullToRefresh refreshing={refreshing} onRefresh={onRefresh} enabled={!syncing}>
                 <FlashList
                     key={`${active}-${filter}-${sort}-${consoleFilter}-${debouncedQuery}-${!!recentBlock}-${pinnedBlock.pinned.length}-${viewMode}`}
@@ -586,6 +578,7 @@ export default function GameList({ navigation, route }) {
                     }
                 />
             </PullToRefresh>
+            </Animated.View>
 
             {/* Voltar ao topo: aparece depois de rolar, acima da tab bar */}
             <ScrollTopButton visible={showTopButton} listRef={listRef} />
@@ -598,7 +591,6 @@ export default function GameList({ navigation, route }) {
                 selected={sort}
                 onSelect={setSort}
             />
-            {platformSheet}
 
             <FilterSortSheet
                 visible={sheetVisible}
@@ -649,7 +641,6 @@ export default function GameList({ navigation, route }) {
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     header: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
-    summary: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
     viewToggle: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 14, backgroundColor: COLORS.bg },
     viewOption: { flex: 1, minHeight: 44, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
     viewOptionOn: { backgroundColor: COLORS.border },

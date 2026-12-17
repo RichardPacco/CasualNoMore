@@ -144,8 +144,9 @@ export default function RaWantToPlay({ navigation }) {
     const [noMissable, setNoMissable] = useState(false);
     const [timeFilter, setTimeFilter] = useState("all");
     const [filterVisible, setFilterVisible] = useState(false);
-    const [platformVisible, setPlatformVisible] = useState(false);
     const platforms = PLATFORM_ORDER.filter(p => !!accounts[p]);
+    // tocar no nome troca para a próxima plataforma (na biblioteca dela)
+    const nextPlatform = platforms.length > 1 ? platforms[(platforms.indexOf("ra") + 1) % platforms.length] : null;
     const listRef = useRef(null);
     const [showTopButton, setShowTopButton] = useState(false);
     // jogo com os detalhes abertos (um por vez)
@@ -374,7 +375,8 @@ export default function RaWantToPlay({ navigation }) {
             <View style={styles.header}>
                 <LibraryTopBar
                     title={getPlatform("ra").label}
-                    onTitlePress={platforms.length > 1 ? () => setPlatformVisible(true) : null}
+                    onTitlePress={nextPlatform ? () => navigation.navigate("GameList", { platform: nextPlatform }) : null}
+                    nextTitle={nextPlatform ? getPlatform(nextPlatform).label : null}
                     refresh={{ onPress: onRefresh, busy: refreshing, disabled: items === null, label: tr("refreshList") }}
                     onOpenFilters={() => setFilterVisible(true)}
                     filtersActive={activeFilters.length > 0}
@@ -453,19 +455,6 @@ export default function RaWantToPlay({ navigation }) {
                 selected={sort}
                 onSelect={setSort}
                 secondary={{ title: tr("sortDirectionTitle"), options: dirOptions, selected: sortDir, onSelect: setSortDir }}
-            />
-
-            <RadioSheet
-                visible={platformVisible}
-                onClose={() => setPlatformVisible(false)}
-                title={tr("choosePlatform")}
-                options={platforms.map(p => ({ value: p, label: getPlatform(p).label }))}
-                selected="ra"
-                onSelect={(p) => {
-                    if (p === "ra") return;
-                    setPlatformVisible(false); // a tela sai da frente antes da animação acabar
-                    navigation.navigate("GameList", { platform: p });
-                }}
             />
 
             <FilterSortSheet

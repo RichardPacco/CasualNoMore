@@ -1,34 +1,70 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useRef } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInDown, FadeOutUp, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 
 /**
  * Topo das listas de jogos (biblioteca e "Quero jogar"): a plataforma como
- * título (com mais de uma conectada, tocar nele abre a troca), atualizar,
+ * título. Com mais de uma conectada, tocar nele troca na hora: o botão de
+ * setas gira e o nome novo sobe no lugar do antigo, como num placar. atualizar,
  * filtros e, no RA, as abas "Meus jogos" | "Quero jogar". As abas são duas
  * telas (LibraryTabs) com este mesmo topo.
- * Props: title, onTitlePress (null = não troca), refresh { onPress, busy,
+ * Props: title, onTitlePress (null = não troca), nextTitle (para onde o
+ * toque troca, para o leitor de tela), refresh { onPress, busy,
  * disabled, label }, onOpenFilters e filtersActive (ponto dourado),
  * tabs [{ key, label, count }], tab, onTab. Sem `onOpenFilters`/`refresh`/
  * `tabs`, a parte correspondente não aparece.
  */
-export default function LibraryTopBar({ title, onTitlePress, refresh, onOpenFilters, filtersActive, tabs, tab, onTab }) {
+export default function LibraryTopBar({ title, onTitlePress, nextTitle, refresh, onOpenFilters, filtersActive, tabs, tab, onTab }) {
     const { t: tr } = useLanguage();
+
+    // Só anima depois da primeira tela: abrir o app não deve rolar o nome
+    const mounted = useRef(false);
+    useEffect(() => { mounted.current = true; }, []);
+    const animate = mounted.current;
+
+    // Meia volta das setas a cada troca. Começa no próprio toque: montar a
+    // lista da outra plataforma ocupa o app por um instante e atrasaria o giro
+    const turns = useSharedValue(0);
+    const switchPlatform = () => {
+        turns.value = withSpring(turns.value + 180, { damping: 14, stiffness: 160 });
+        onTitlePress();
+    };
+    const swapStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turns.value}deg` }] }));
+
     return (
         <View>
             <View style={styles.row}>
                 <Pressable
-                    onPress={onTitlePress}
+                    onPress={switchPlatform}
                     disabled={!onTitlePress}
                     accessibilityRole={onTitlePress ? "button" : "header"}
                     accessibilityLabel={title}
-                    accessibilityHint={onTitlePress ? tr("choosePlatform") : undefined}
+                    accessibilityHint={onTitlePress && nextTitle ? tr("switchPlatformTo", { platform: nextTitle }) : undefined}
                     style={({ pressed }) => [styles.titleButton, { opacity: pressed ? 0.8 : 1 }]}
                 >
-                    <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
-                    {onTitlePress && <Ionicons name="chevron-down" size={20} color={COLORS.textMuted} />}
+                    {onTitlePress && (
+                        <Animated.View style={[styles.swap, swapStyle]}>
+                            <Ionicons name="swap-horizontal" size={18} color={COLORS.accent} />
+                        </Animated.View>
+                    )}
+                    {/* o nome que sai e o que entra ficam um sobre o outro durante a troca */}
+                    <View style={styles.titleClip}>
+                        <Animated.Text
+                            key={title}
+                            entering={animate ? FadeInDown.duration(220) : undefined}
+                            exiting={animate ? FadeOutUp.duration(160) : undefined}
+                            style={styles.title}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                        >
+                            {title}
+                        </Animated.Text>
+                    </View>
                 </Pressable>
                 {refresh && (
                     <Pressable
@@ -83,8 +119,17 @@ export default function LibraryTopBar({ title, onTitlePress, refresh, onOpenFilt
 
 const styles = StyleSheet.create({
     row: { flexDirection: "row", alignItems: "center", gap: 8 },
-    titleButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
-    title: { flexShrink: 1, fontFamily: FONTS.display, fontSize: 24, letterSpacing: -0.5, color: COLORS.text },
+    titleButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
+    swap: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        backgroundColor: COLORS.accentSoft,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    titleClip: { flex: 1, height: 44, overflow: "hidden" },
+    title: { position: "absolute", left: 0, right: 0, top: 0, lineHeight: 44, fontFamily: FONTS.display, fontSize: 24, letterSpacing: -0.5, color: COLORS.text },
     iconButton: {
         width: 44,
         height: 44,

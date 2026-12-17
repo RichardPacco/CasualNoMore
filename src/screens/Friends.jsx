@@ -320,12 +320,7 @@ export default function Friends({ navigation }) {
     return (
         <View style={styles.screen}>
             <View style={styles.header}>
-                <View style={{ gap: 2 }}>
-                    <AppText variant="title">{tr("tabFriends")}</AppText>
-                    {friends.length > 0 && (
-                        <AppText variant="muted">{tr("friendsSubtitle", { count: friends.length })}</AppText>
-                    )}
-                </View>
+                <AppText variant="title">{tr("tabFriends")}</AppText>
                 {picker}
                 <TextField
                     value={searchQuery}

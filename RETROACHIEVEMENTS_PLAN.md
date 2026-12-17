@@ -530,6 +530,7 @@ Cada etapa termina com o app funcionando e vira um commit. A Steam **não pode q
 
 ### Etapa 7 — Opcional, depois que tudo estiver estável
 
+- ✅ **Troca de plataforma animada (v5.7.0):** tocar no nome da plataforma, no topo das listas, troca direto entre Steam e RetroAchievements (sem painel): as setas giram meia volta e o nome novo sobe no lugar do antigo; a lista aparece com um fade. Saíram as contagens da linha de ordenação ("X jogos · Y completos") e o "X amigos com lista de jogos pública" de Amigos
 - ✅ **Listas em abas e linhas (v5.6.0):** biblioteca e "Quero jogar" são abas que continuam montadas (`src/screens/LibraryTabs.jsx`), com o mesmo topo (`LibraryTopBar`: tocar no nome troca a plataforma). Linhas no lugar dos cards, com os detalhes na setinha (fixar e atualizar; em "Quero jogar", todos os dados do jogo) e, à direita, o progresso ou o dado da ordenação. Ordenação acima da lista; filtros e modo de exibição num painel só. "~Hack~" sai do nome e aparece ao lado do console
 - ✅ **Configurações (v5.6.0):** aba própria (`src/screens/Settings.jsx`) com as opções e as contas que ficavam no Perfil, e a nova opção de barras de progresso (preferência `progressBars`, desligada por padrão; vale para todos os jogos)
 - ✅ **"Quero jogar" no banco (v5.6.0):** tabela `ra_want_to_play_<ulid>` no lugar do AsyncStorage. Limpar o banco entra na fila das transações (tudo ou nada) e avisa se falhar; respostas que chegam depois de sair ou trocar de conta são descartadas (`useStaleGuard`). Testes de sair, limpar, entrar de novo e desconectar com o código real. Pendente: um jogo nunca jogado, aberto durante a sincronização, pode ficar sem detalhes até reabrir
@@ -553,6 +554,7 @@ Cada etapa termina com o app funcionando e vira um commit. A Steam **não pode q
 - Lista "Quero jogar" (`API_GetUserWantToPlayList`)
 - Comparar o perfil de dois usuários do RA
 - Notificar desbloqueios (precisa de fundo/polling; avaliar custo de bateria)
+- Cor de destaque personalizável nas Configurações (ideia vista no app Tenacity): o usuário escolhe a cor no lugar do azul. Hoje `COLORS.accent` é fixo em `src/theme/colors.js` e lido por 38 arquivos, quase sempre em `StyleSheet.create` (calculado uma vez, ao carregar o arquivo), então trocar a cor sem reiniciar o app pede ler o tema de um contexto ou hook. Avaliar também o NativeWind (`tailwind.config.js`) e o contraste do texto sobre a cor (`onAccent`)
 
 ---
 

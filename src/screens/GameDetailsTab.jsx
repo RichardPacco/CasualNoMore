@@ -6,18 +6,15 @@ import { getGame, parseJson, updateGameDetails } from "@/src/database/db";
 import { getLanguageStore } from "@/src/i18n/langStore";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { openLink } from "@/src/utils/openLink";
 import { useContext, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import RenderHTML, { defaultSystemFonts } from 'react-native-render-html';
 
 // Fontes do app liberadas para o HTML da descrição da loja
 const HTML_FONTS = [...defaultSystemFonts, FONTS.body, FONTS.bodySemibold];
 const HTML_IGNORED_TAGS = ["video", "iframe", "source", "picture", "object", "embed", "noscript", "style", "script", "track"];
 
-/** Abre um link externo, registrando falhas no console. */
-function openUrl(url) {
-    Linking.openURL(url).catch(err => console.error("Failed to open URL:", url, err));
-}
 
 /**
  * Aba Detalhes do jogo (redesign, prancheta 06): gênero, lançamento e
@@ -97,7 +94,7 @@ export default function GameDetailsTab({ game }) {
             <View style={styles.actions}>
                 <Button
                     label={tr("viewInSteamStore")}
-                    onPress={() => openUrl(`https://store.steampowered.com/app/${appid}`)}
+                    onPress={() => openLink(`https://store.steampowered.com/app/${appid}`)}
                     icon={<Ionicons name="open-outline" size={18} color={COLORS.onAccent} />}
                     accessibilityRole="link"
                 />
@@ -105,7 +102,7 @@ export default function GameDetailsTab({ game }) {
                     <Button
                         label={tr("guidesShort")}
                         variant="secondary"
-                        onPress={() => openUrl(`https://steamcommunity.com/app/${appid}/guides/`)}
+                        onPress={() => openLink(`https://steamcommunity.com/app/${appid}/guides/`)}
                         icon={<Ionicons name="book-outline" size={18} color={COLORS.text} />}
                         accessibilityRole="link"
                         accessibilityLabel={tr("communityGuides")}
@@ -114,7 +111,7 @@ export default function GameDetailsTab({ game }) {
                     <Button
                         label={tr("discussionsShort")}
                         variant="secondary"
-                        onPress={() => openUrl(`https://steamcommunity.com/app/${appid}/discussions/`)}
+                        onPress={() => openLink(`https://steamcommunity.com/app/${appid}/discussions/`)}
                         icon={<Ionicons name="chatbubbles-outline" size={18} color={COLORS.text} />}
                         accessibilityRole="link"
                         accessibilityLabel={tr("steamDiscussions")}
@@ -126,7 +123,7 @@ export default function GameDetailsTab({ game }) {
                 <Button
                     label={tr("viewOnHltb")}
                     variant="secondary"
-                    onPress={() => openUrl(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)}
+                    onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)}
                     icon={<Ionicons name="time-outline" size={18} color={COLORS.text} />}
                     accessibilityRole="link"
                 />

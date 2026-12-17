@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as WebBrowser from "expo-web-browser";
+import { openLink } from "@/src/utils/openLink";
 import { useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, StyleSheet, Text, View } from "react-native";
 import RemoveAccountModal from "@/src/components/RemoveAccountModal";
@@ -67,7 +67,7 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
 
     /** Abre a página onde o usuário pega a key. */
     const openApiKeyPage = () => {
-        WebBrowser.openBrowserAsync(config.getKeyUrl).catch(err => console.error("Failed to open browser:", err));
+        openLink(config.getKeyUrl);
     };
 
     /** Salva a key quando o texto digitado tem o formato de uma key válida. */

@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { setInAppBrowser } from "@/src/utils/openLink";
 
 const SETTINGS_KEY = "@settings";
 
@@ -8,11 +9,14 @@ const SETTINGS_KEY = "@settings";
  * Preferências do app (RETROACHIEVEMENTS_PLAN.md, seção 4.6):
  * - hideHacks / hideSubsets: esconder hacks e subsets da biblioteca do RA
  * - keepAwake: manter a tela ligada enquanto o app está aberto (Perfil)
+ * - inAppBrowser: abrir links dentro do app; desligado, no navegador do
+ *   celular (Perfil). Links da Steam sempre vão para o app da Steam
  */
 export const DEFAULT_SETTINGS = {
     hideHacks: true,
     hideSubsets: false,
     keepAwake: false,
+    inAppBrowser: true,
 };
 
 // Identifica o pedido de "tela ligada" deste app no expo-keep-awake
@@ -53,6 +57,9 @@ export function SettingsProvider({ children }) {
             Promise.resolve(deactivateKeepAwake(KEEP_AWAKE_TAG)).catch(() => { });
         }
     }, [settings.keepAwake]);
+
+    // Links: o openLink (fora do React) lê a preferência daqui
+    useEffect(() => setInAppBrowser(settings.inAppBrowser), [settings.inAppBrowser]);
 
     const value = useMemo(() => ({ settings, updateSettings }), [settings, updateSettings]);
     return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

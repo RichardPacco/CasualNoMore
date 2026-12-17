@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useContext, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { getUserCompletionProgress, raMedia, raUserPic, raUserUrl } from "@/src/api/retroachievements";
 import AwardMedal from "@/src/components/AwardMedal";
 import { AppText, ProgressBar, TextField } from "@/src/components/ui";
@@ -12,6 +12,7 @@ import { getAllRaGames, getRaFriend, saveRaFriendGames } from "@/src/database/ra
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { raTitleFlags } from "@/src/platforms/ra/adapter";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { openLink } from "@/src/utils/openLink";
 import { parseRaDate } from "@/src/utils/raDate";
 
 // Consoles que não são jogos (Hubs, Events), como na biblioteca
@@ -171,7 +172,7 @@ export default function RaCommonGames({ route, navigation }) {
 
                 {/* avatar e nome abrem o perfil da pessoa no RetroAchievements */}
                 <Pressable
-                    onPress={() => Linking.openURL(raUserUrl(name)).catch(err => console.error("Failed to open URL:", err))}
+                    onPress={() => openLink(raUserUrl(name))}
                     accessibilityRole="link"
                     accessibilityLabel={`${name}, ${tr("viewOnRa")}`}
                     style={({ pressed }) => [styles.friendRow, { opacity: pressed ? 0.8 : 1 }]}

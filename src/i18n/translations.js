@@ -309,6 +309,7 @@ export const translations = {
     sortDirectionTitle: { pt: "Ordem", en: "Order" },
     dirAsc: { pt: "Crescente", en: "Ascending" },
     dirDesc: { pt: "Decrescente", en: "Descending" },
+    inAppBrowser: { pt: "Abrir links dentro do app", en: "Open links inside the app" },
     keepAwake: { pt: "Manter a tela ligada", en: "Keep screen on" },
     wantToPlay: { pt: "Quero jogar", en: "Want to play" },
     wantToPlayEmpty: { pt: "Sua lista \"Quero jogar\" está vazia. Adicione jogos pelo site do RetroAchievements.", en: "Your \"Want to play\" list is empty. Add games on the RetroAchievements site." },
@@ -336,4 +337,9 @@ export const translations = {
     disconnectPlatform: { pt: "Desconectar {platform}", en: "Disconnect {platform}" },
     viewOnRa: { pt: "Ver no RetroAchievements", en: "View on RetroAchievements" },
     friendsSteamOnly: { pt: "Conecte uma conta Steam para ver seus amigos.", en: "Connect a Steam account to see your friends." },
+    // --- navegador interno ---
+    webOpenExternal: { pt: "Abrir no navegador", en: "Open in browser" },
+    webReload: { pt: "Recarregar", en: "Reload" },
+    webLoadError: { pt: "Não foi possível carregar a página.", en: "Couldn't load the page." },
+    webRetry: { pt: "Tentar de novo", en: "Try again" },
 };

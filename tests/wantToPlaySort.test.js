@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const { load } = require("./helpers/load");
 
 const { pointsPerHour, retroRatio } = load("src/utils/gameStatsFormat.js");
-const { sortEntries, SORTS, timeRangeOf } = load("src/platforms/ra/wantToPlaySort.js");
+const { sortEntries, SORTS, timeRangeOf } = load("src/platforms/ra/wantToPlaySort.js", {
+    "@/src/utils/compareText": load("src/utils/compareText.js"),
+});
 
 const entry = (name, stats, points = 100) => ({
     name, points, stats,

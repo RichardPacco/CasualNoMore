@@ -16,12 +16,13 @@ function load(file, stubs = {}) {
         filename,
         babelrc: false,
         configFile: false,
+        presets: [[require.resolve("@babel/preset-react"), { runtime: "automatic" }]],
         plugins: [require.resolve("@babel/plugin-transform-modules-commonjs")],
     });
     const mod = { exports: {} };
     const requireStub = (name) => {
         if (name in stubs) return stubs[name];
-        if (name === "react") return require("react");
+        if (name === "react" || name === "react/jsx-runtime") return require(name);
         throw new Error(`${file}: import sem stub no teste: ${name}`);
     };
     new Function("module", "exports", "require", code)(mod, mod.exports, requireStub);

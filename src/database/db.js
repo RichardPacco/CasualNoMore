@@ -142,12 +142,22 @@ export async function ensureTableFriends(steamId) {
 // mesmo tempo). Cada transação espera a anterior terminar.
 let transactionQueue = Promise.resolve();
 
-/** Roda `fn` dentro de uma transação (tudo ou nada), uma transação por vez. */
-export async function runInTransaction(fn) {
+/**
+ * Roda `fn` fora de qualquer transação: espera as da fila e segura as
+ * próximas. Para leituras que não podem ver uma gravação pela metade (a
+ * conexão é uma só, então uma leitura comum vê o que ainda não foi confirmado).
+ * Não chamar de dentro de uma transação.
+ */
+export async function runBetweenTransactions(fn) {
     const db = await openDB();
-    const run = transactionQueue.then(() => db.withTransactionAsync(() => fn(db)));
+    const run = transactionQueue.then(() => fn(db));
     transactionQueue = run.catch(() => { }); // uma falha não trava a fila
     return run;
+}
+
+/** Roda `fn` dentro de uma transação (tudo ou nada), uma transação por vez. */
+export function runInTransaction(fn) {
+    return runBetweenTransactions(db => db.withTransactionAsync(() => fn(db)));
 }
 
 // Colunas da tabela de jogos, na ordem dos valores de gameRowValues.
@@ -386,27 +396,32 @@ export async function getGamesCount(steamId) {
 }
 
 
-/** DEBUG: remove todas as tabelas do banco e reinicia os caches. */
+/**
+ * Remove todas as tabelas do banco (tudo ou nada) e reinicia os caches. Lança o erro se
+ * falhar, para a tela não avisar que limpou sem ter limpado.
+ */
 export async function clearDB() {
     try {
-        const db = await openDB();
         console.log("[db] Limpando todas as tabelas...");
 
-        // Pega todas as tabelas existentes
-        const tables = await db.getAllAsync(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';"
-        );
-
-        for (const table of tables) {
-            console.log(`[db] Dropping table: ${table.name}`);
-            await db.runAsync(`DROP TABLE IF EXISTS ${table.name};`);
-        }
+        // Na fila das transações: no meio de uma gravação, desfazer ela
+        // traria as tabelas de volta
+        await runInTransaction(async (db) => {
+            const tables = await db.getAllAsync(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';"
+            );
+            for (const table of tables) {
+                console.log(`[db] Dropping table: ${table.name}`);
+                await db.runAsync(`DROP TABLE IF EXISTS ${table.name};`);
+            }
+        });
 
         createdTables.clear(); // as tabelas foram dropadas, precisam ser recriadas
         tableCreationPromises.clear();
         console.log("[db] Banco de dados limpo!");
     } catch (err) {
         console.error("[db] Erro ao limpar DB", err);
+        throw err;
     }
 }
 

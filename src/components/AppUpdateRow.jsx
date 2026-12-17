@@ -9,7 +9,7 @@ import { checkForUpdate, downloadAndInstall, installedVersion, UPDATES_SUPPORTED
 import { showToast } from "@/src/utils/toast";
 
 /**
- * Linha "Verificar atualização" dos ajustes do Perfil (só no Android):
+ * Linha "Verificar atualização" das configurações (só no Android):
  * consulta a última release do GitHub; se houver versão nova, abre um diálogo
  * com as novidades e "Baixar e instalar" (com o progresso do download), que
  * termina no instalador do Android. Props: style (estilos da linha).

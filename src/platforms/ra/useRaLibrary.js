@@ -1,7 +1,10 @@
 import { getUserCompletionProgress, getUserRecentlyPlayedGames, getUserWantToPlayList } from "@/src/api/retroachievements";
-import { deleteRaGamesNotPresent, getAllRaGames, getRaGame, saveRaProgressBatch, saveRaRecentlyPlayed, toggleRaPin } from "@/src/database/raDb";
+import {
+    countWantToPlay, deleteRaGamesNotPresent, getAllRaGames, getRaGame,
+    saveRaProgressBatch, saveRaRecentlyPlayed, saveWantToPlay, toggleRaPin,
+} from "@/src/database/raDb";
 import { useLanguage } from "@/src/i18n/LanguageContext";
-import { loadWantToPlay, saveWantToPlay } from "./wantToPlay";
+import { toWantToPlayRows } from "./adapter";
 import { showToast } from "@/src/utils/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -31,9 +34,8 @@ export default function useRaLibrary(account) {
     const [loading, setLoading] = useState(!!ulid);
     const [syncing, setSyncing] = useState(false);
     const [error, setError] = useState(false);
-    // lista "Quero jogar" (itens da API), guardada no aparelho por conta;
-    // a tela "Quero jogar" lê de lá, a biblioteca só mostra a contagem
-    const [wantToPlay, setWantToPlay] = useState([]);
+    // quantos jogos há em "Quero jogar" (a lista fica no banco; a tela dela lê de lá)
+    const [wantToPlayCount, setWantToPlayCount] = useState(0);
 
     // geração da sincronização: uma nova (ou a troca de conta) faz a antiga
     // parar de escrever na tela
@@ -51,12 +53,12 @@ export default function useRaLibrary(account) {
 
         try {
             // 1️⃣ O que já está no banco (e a lista "Quero jogar" salva) aparece na hora
-            const [cached, cachedWtp] = await Promise.all([
+            const [cached, savedCount] = await Promise.all([
                 getAllRaGames(ulid),
-                loadWantToPlay(ulid),
+                countWantToPlay(ulid),
             ]);
             if (stale()) return false;
-            setWantToPlay(cachedWtp);
+            setWantToPlayCount(savedCount);
             if (cached.length > 0) {
                 setRows(cached);
                 setLoading(false);
@@ -83,8 +85,10 @@ export default function useRaLibrary(account) {
             try {
                 const { results: wtp } = await getUserWantToPlayList(ulid);
                 if (stale()) return false;
-                setWantToPlay(wtp);
-                saveWantToPlay(ulid, wtp);
+                const rows = toWantToPlayRows(wtp);
+                setWantToPlayCount(rows.length);
+                await saveWantToPlay(ulid, rows);
+                if (stale()) return false;
             } catch (err) {
                 console.warn("[RaLibrary] want to play falhou", err?.message);
             }
@@ -123,6 +127,11 @@ export default function useRaLibrary(account) {
         setRows(prev => prev.map(g => g.gameId === gameId ? row : g));
     }, [ulid]);
 
+    /** Reconta a lista "Quero jogar" salva (a tela dela pode ter atualizado). */
+    const reloadWantToPlay = useCallback(async () => {
+        if (ulid) setWantToPlayCount(await countWantToPlay(ulid));
+    }, [ulid]);
+
     /** Fixa/desfixa um jogo. */
     const togglePin = useCallback(async (gameId) => {
         if (!ulid) return;
@@ -145,7 +154,7 @@ export default function useRaLibrary(account) {
         if (!ulid) {
             genRef.current++;
             setRows([]);
-            setWantToPlay([]);
+            setWantToPlayCount(0);
             setLoading(false);
             setSyncing(false);
             return;
@@ -161,7 +170,7 @@ export default function useRaLibrary(account) {
 
     return {
         rows,
-        wantToPlay,
+        wantToPlayCount,
         loading,
         syncing,
         error,
@@ -170,5 +179,6 @@ export default function useRaLibrary(account) {
         refreshGame,
         togglePin,
         reloadGame,
+        reloadWantToPlay,
     };
 }

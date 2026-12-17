@@ -1,3 +1,5 @@
+import { compareText } from "@/src/utils/compareText";
+
 /** Ordenações e faixas de tempo da tela "Quero jogar" (RaWantToPlay). */
 
 // Ordenações: rótulo e direção padrão ("asc" = menor/A primeiro)
@@ -39,7 +41,7 @@ export function timeRangeOf(entry) {
  */
 export function sortEntries(list, type, dir) {
     const sign = dir === "desc" ? -1 : 1;
-    const byName = (a, b) => a.name.localeCompare(b.name);
+    const byName = (a, b) => compareText(a.name, b.name);
     const value = {
         achievements: e => e.achievements,
         points: e => e.points,
@@ -54,7 +56,7 @@ export function sortEntries(list, type, dir) {
     return [...list].sort((a, b) => {
         let diff;
         if (type === "name") diff = byName(a, b);
-        else if (type === "console") diff = (a.consoleName || "").localeCompare(b.consoleName || "");
+        else if (type === "console") diff = compareText(a.consoleName || "", b.consoleName || "");
         else {
             const va = value(a) ?? null, vb = value(b) ?? null;
             if (va === null || vb === null) {

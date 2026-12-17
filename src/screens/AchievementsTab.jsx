@@ -1,6 +1,7 @@
 import AchievementSheet from "@/src/components/AchievementSheet";
 import AchievementTypeTag from "@/src/components/AchievementTypeTag";
 import RadioSheet from "@/src/components/RadioSheet";
+import ScrollTopButton, { SCROLL_TOP_OFFSET } from "@/src/components/ScrollTopButton";
 import { AppText, Button, Chip, ProgressBar, TextField, rarityColor } from "@/src/components/ui";
 import useAchievements from "@/src/hooks/useAchievements";
 import { useLanguage } from "@/src/i18n/LanguageContext";
@@ -415,7 +416,7 @@ export default function AchievementsTab({ game, data = null }) {
                 contentContainerStyle={styles.listContent}
                 keyboardShouldPersistTaps="handled"
                 onScroll={(e) => {
-                    setShowTopButton(e.nativeEvent.contentOffset.y > 400);
+                    setShowTopButton(e.nativeEvent.contentOffset.y > SCROLL_TOP_OFFSET);
                 }}
                 ListEmptyComponent={
                     <View style={{ paddingVertical: 40, alignItems: "center" }}>
@@ -424,16 +425,7 @@ export default function AchievementsTab({ game, data = null }) {
                 }
             />
 
-            {showTopButton && (
-                <Pressable
-                    onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
-                    accessibilityRole="button"
-                    accessibilityLabel={tr("scrollToTop")}
-                    style={({ pressed }) => [styles.topButton, { opacity: pressed ? 0.8 : 1 }]}
-                >
-                    <Ionicons name="chevron-up" size={22} color={COLORS.accent} />
-                </Pressable>
-            )}
+            <ScrollTopButton visible={showTopButton} listRef={listRef} />
 
             <RadioSheet
                 visible={sortVisible}
@@ -540,23 +532,5 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 8,
         overflow: "hidden",
-    },
-    topButton: {
-        position: "absolute",
-        right: 20,
-        bottom: 100,
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: COLORS.surface2,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        alignItems: "center",
-        justifyContent: "center",
-        elevation: 6,
-        shadowColor: "#000",
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 4 },
     },
 });

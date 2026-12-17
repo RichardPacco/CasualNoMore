@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
-import { setOverlayOpen } from "@/src/utils/overlayBar";
+import { openOverlay } from "@/src/utils/overlayBar";
 
 const HIDDEN_OFFSET = Dimensions.get("window").height; // deslocamento do painel fechado (fora da tela)
 
@@ -31,8 +31,7 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
 
     // Esconde a tab bar enquanto o painel está aberto
     useEffect(() => {
-        setOverlayOpen(visible);
-        return () => setOverlayOpen(false);
+        if (visible) return openOverlay();
     }, [visible]);
 
     useEffect(() => {
@@ -47,9 +46,10 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
     const close = () => {
         if (closingRef.current) return;
         closingRef.current = true;
-        Animated.timing(anim, { toValue: HIDDEN_OFFSET, duration: 200, useNativeDriver: true }).start(() => {
+        Animated.timing(anim, { toValue: HIDDEN_OFFSET, duration: 200, useNativeDriver: true }).start(({ finished }) => {
             closingRef.current = false;
-            onClose();
+            // interrompida = o painel já saiu da tela (a escolha trocou de tela)
+            if (finished) onClose();
         });
     };
 

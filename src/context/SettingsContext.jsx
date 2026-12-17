@@ -8,15 +8,17 @@ const SETTINGS_KEY = "@settings";
 /**
  * Preferências do app (RETROACHIEVEMENTS_PLAN.md, seção 4.6):
  * - hideHacks / hideSubsets: esconder hacks e subsets da biblioteca do RA
- * - keepAwake: manter a tela ligada enquanto o app está aberto (Perfil)
+ * - keepAwake: manter a tela ligada enquanto o app está aberto
  * - inAppBrowser: abrir links dentro do app; desligado, no navegador do
- *   celular (Perfil). Links da Steam sempre vão para o app da Steam
+ *   celular. Links da Steam sempre vão para o app da Steam
+ * - progressBars: barra de progresso nos jogos da biblioteca (lista e grade)
  */
 export const DEFAULT_SETTINGS = {
     hideHacks: true,
     hideSubsets: false,
     keepAwake: false,
     inAppBrowser: true,
+    progressBars: false,
 };
 
 // Identifica o pedido de "tela ligada" deste app no expo-keep-awake

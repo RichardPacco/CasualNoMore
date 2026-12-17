@@ -33,9 +33,9 @@ const PIPELINE = [
  *
  * Parâmetros de rota:
  * - `platform` ("steam" | "ra"): começa por essa etapa;
- * - `mode=add` (aberto pelo Perfil para conectar mais uma plataforma):
+ * - `mode=add` (aberto pelas configurações para conectar mais uma plataforma):
  *   plataforma fixa, botão de voltar, sem idioma nem manutenção, e ao conectar
- *   volta para o Perfil;
+ *   volta para as configurações;
  * - `resetKey=1`: pede uma key nova mesmo havendo uma salva (key revogada).
  */
 export default function Login() {
@@ -44,7 +44,7 @@ export default function Login() {
     const params = useLocalSearchParams();
     const { t, setLanguage } = useLanguage();
 
-    // Conectando mais uma plataforma a partir do Perfil (já há uma conectada)
+    // Conectando mais uma plataforma a partir das configurações (já há uma conectada)
     const addMode = params.mode === "add";
     // Etapa atual do fluxo e o resultado de cada plataforma ("connected" | "skipped")
     const [step, setStep] = useState(params.platform === "ra" ? 1 : 0);
@@ -59,7 +59,7 @@ export default function Login() {
     const [aboutVisible, setAboutVisible] = useState(false);
     const [maintenanceVisible, setMaintenanceVisible] = useState(false);
 
-    /** Fim do fluxo: volta ao Perfil (modo add) ou vai para as tabs. */
+    /** Fim do fluxo: volta para as configurações (modo add) ou vai para as tabs. */
     const finishLogin = () => {
         if (addMode && router.canGoBack()) router.back();
         else router.replace("/(tabs)/GameStack");

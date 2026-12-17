@@ -11,7 +11,7 @@ const OPTIONS = [
 /**
  * Seletor de idioma segmentado (🇧🇷 PT | 🇺🇸 EN), no estilo do redesign: a
  * bandeira de cada idioma ao lado da sigla (apagada quando não está ativo).
- * `inset` = fundo mais escuro, para usar dentro de um card (ex.: Perfil).
+ * `inset` = fundo mais escuro, para usar dentro de um card (ex.: configurações).
  */
 export default function LanguageSelector({ inset = false }) {
     const { language, setLanguage, t } = useLanguage();

@@ -1,4 +1,4 @@
-import { ensureCustomTable, openDB, parseJson, runInTransaction } from "@/src/database/db";
+import { ensureCustomTable, openDB, parseJson, runBetweenTransactions, runInTransaction } from "@/src/database/db";
 
 /**
  * Banco local do RetroAchievements: uma tabela de jogos por conta,
@@ -66,6 +66,25 @@ export async function getAllRaGames(ulid) {
     } catch (err) {
         console.error("[raDb] getAllRaGames failed", err);
         return [];
+    }
+}
+
+/**
+ * Jogos da conta com algum progresso: Map gameId -> highestAwardKind. Leve
+ * (sem conquistas nem detalhes). Só existir a linha não basta: abrir um jogo
+ * nunca jogado cria uma linha temporária (ensureRaGameRow).
+ */
+export async function getRaPlayedAwards(ulid) {
+    try {
+        const table = await ensureRaTable(ulid);
+        const db = await openDB();
+        const rows = await db.getAllAsync(`SELECT gameId, highestAwardKind FROM ${table}
+            WHERE numAwarded > 0 OR numAwardedHardcore > 0
+                OR COALESCE(mostRecentAwardedDate, '') <> '' OR COALESCE(highestAwardKind, '') <> ''`);
+        return new Map(rows.map(r => [r.gameId, r.highestAwardKind]));
+    } catch (err) {
+        console.error("[raDb] getRaPlayedAwards failed", err);
+        return new Map();
     }
 }
 
@@ -229,6 +248,73 @@ export async function toggleRaPin(ulid, gameId) {
     } catch (err) {
         console.error("[raDb] toggleRaPin failed", gameId, err);
         return 0;
+    }
+}
+
+// ---------- lista "Quero jogar" ----------
+
+const WANT_TO_PLAY_COLUMNS = ["gameId", "title", "consoleId", "consoleName", "imageIcon", "points", "maxPossible"];
+const WANT_TO_PLAY_COLUMNS_SQL = `
+    gameId INTEGER PRIMARY KEY NOT NULL,
+    title TEXT,
+    consoleId INTEGER,
+    consoleName TEXT,
+    imageIcon TEXT,
+    points INTEGER DEFAULT 0,
+    maxPossible INTEGER DEFAULT 0
+`;
+// Linhas por INSERT (o SQLite aceita até 999 valores por comando)
+const WANT_TO_PLAY_CHUNK = 100;
+
+/** Garante a tabela "Quero jogar" da conta (`ra_want_to_play_<ulid>`) e retorna o nome. */
+function ensureWantToPlayTable(ulid) {
+    return ensureCustomTable(tableFor(ulid).replace("ra_games_", "ra_want_to_play_"), WANT_TO_PLAY_COLUMNS_SQL);
+}
+
+/** Lista "Quero jogar" salva da conta, por id ([] se vazia, null se der erro). */
+export async function getWantToPlay(ulid) {
+    try {
+        const table = await ensureWantToPlayTable(ulid);
+        return await runBetweenTransactions(db => db.getAllAsync(`SELECT * FROM ${table} ORDER BY gameId`));
+    } catch (err) {
+        console.error("[raDb] getWantToPlay failed", err);
+        return null;
+    }
+}
+
+/** Quantos jogos a lista "Quero jogar" salva tem. */
+export async function countWantToPlay(ulid) {
+    try {
+        const table = await ensureWantToPlayTable(ulid);
+        const row = await runBetweenTransactions(db => db.getFirstAsync(`SELECT COUNT(*) AS n FROM ${table}`));
+        return row?.n ?? 0;
+    } catch (err) {
+        console.error("[raDb] countWantToPlay failed", err);
+        return 0;
+    }
+}
+
+/**
+ * Troca a lista "Quero jogar" salva pela que veio da API (já convertida por
+ * toWantToPlayRows). Se falhar, a anterior fica; a próxima sincronização tenta
+ * de novo.
+ */
+export async function saveWantToPlay(ulid, rows) {
+    try {
+        const table = await ensureWantToPlayTable(ulid);
+        const one = `(${WANT_TO_PLAY_COLUMNS.map(() => "?").join(", ")})`;
+        await runInTransaction(async (db) => {
+            await db.runAsync(`DELETE FROM ${table}`);
+            for (let i = 0; i < rows.length; i += WANT_TO_PLAY_CHUNK) {
+                const chunk = rows.slice(i, i + WANT_TO_PLAY_CHUNK);
+                await db.runAsync(
+                    `INSERT OR REPLACE INTO ${table} (${WANT_TO_PLAY_COLUMNS.join(", ")}) VALUES ${chunk.map(() => one).join(", ")}`,
+                    chunk.flatMap(r => WANT_TO_PLAY_COLUMNS.map(c => r[c] ?? null))
+                );
+            }
+        });
+    } catch (err) {
+        console.error("[raDb] saveWantToPlay failed", err);
     }
 }
 

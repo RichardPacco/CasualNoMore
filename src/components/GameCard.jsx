@@ -2,31 +2,36 @@ import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import AwardMedal from "@/src/components/AwardMedal";
+import DetailsChevron from "@/src/components/DetailsChevron";
 import Pressable from "@/src/components/ui/Pressable";
 import { ProgressBar } from "@/src/components/ui";
+import { useSettings } from "@/src/context/SettingsContext";
 import { useImageCdnFallback } from "@/src/hooks/useImageCdnFallback";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { getPlatform } from "@/src/platforms";
 import { consoleIcon as raConsoleIcon } from "@/src/platforms/ra/consoleIcons";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { playtimeLine } from "@/src/utils/playtime";
 
 const placeholderImage = require("../../assets/images/placeholder_gamelist.jpg");
 
 /**
  * Um jogo na biblioteca, em um dos três formatos (`variant`):
- * - "card" (padrão): cápsula à esquerda e, ao lado, nome com medalha e
- *   alfinete, tempo total, barra e "18/28 conquistas (64.3%)";
- * - "compact": lista sem imagem, para ver mais jogos por tela;
+ * - "card" (padrão): linha com imagem, nome, tempo total (Steam) ou console
+ *   (RA) e, à direita, o progresso (medalha no lugar do % quando completo);
+ * - "compact": a mesma linha sem imagem, para ver mais jogos por tela;
  * - "grid": card quadrado para a grade de duas colunas, com a capa larga em
  *   cima (medalha e alfinete sobre a imagem) e nome, barra e contagem embaixo.
- * Jogos fixados ganham borda dourada. Toque abre o jogo; toque longo
- * atualiza; o alfinete fixa/desfixa.
+ * Nas linhas, a setinha abre os detalhes: contagem exata, fixar e atualizar.
+ * Toque abre o jogo; toque longo atualiza. As barras de progresso aparecem em
+ * todos os jogos ou em nenhum (preferência progressBars).
  * Props: game (LibraryGame, o formato comum de jogo de qualquer plataforma),
  * navigation, onOpen (opcional; senão navega com plataforma e id),
- * onLongPress, onTogglePin, variant.
+ * onLongPress, onTogglePin, variant, expanded, onToggleDetails(game).
  */
-function GameCardComponent({ game, navigation, onOpen, onLongPress, onTogglePin, variant = "card" }) {
+function GameCardComponent({ game, navigation, onOpen, onLongPress, onTogglePin, variant = "card", expanded = false, onToggleDetails }) {
     const { t: tr } = useLanguage();
+    const { settings: { progressBars } } = useSettings();
     const isGrid = variant === "grid";
 
     // Imagem: na grade a capa larga, nos cards a cápsula. Cada plataforma
@@ -51,7 +56,9 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, onTogglePin,
             {consoleIcon && (
                 <Image source={consoleIcon} style={styles.consoleIcon} resizeMode="contain" accessibilityIgnoresInvertColors />
             )}
-            <Text style={[styles.meta, { flexShrink: 1 }]} numberOfLines={1}>{subtitle}</Text>
+            <Text style={[styles.meta, { flexShrink: 1 }]} numberOfLines={1}>
+                {[...game.tags, subtitle].filter(Boolean).join(" · ")}
+            </Text>
         </View>
     );
     const countText = hasAchievements
@@ -60,22 +67,18 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, onTogglePin,
 
     const open = () => onOpen ? onOpen(game) : navigation.navigate("GameScreen", { platform: game.platform, id: game.id });
 
-    const medal = game.award ? <AwardMedal award={game.award} size={isGrid ? 22 : 24} /> : null;
+    const medal = game.award ? <AwardMedal award={game.award} size={22} /> : null;
 
-    const pin = onTogglePin ? (
+    const pin = onTogglePin && isGrid ? (
         <Pressable
             onPress={() => onTogglePin(game)}
             accessibilityRole="button"
             accessibilityLabel={game.pinned ? tr("unpinGame") : tr("pinGame")}
             accessibilityState={{ selected: !!game.pinned }}
             hitSlop={13}
-            style={isGrid ? styles.pinOverlay : styles.pinButton}
+            style={styles.pinOverlay}
         >
-            <Ionicons
-                name={game.pinned ? "pin" : "pin-outline"}
-                size={18}
-                color={game.pinned ? COLORS.gold : (isGrid ? COLORS.text : COLORS.accent)}
-            />
+            <Ionicons name={game.pinned ? "pin" : "pin-outline"} size={18} color={game.pinned ? COLORS.gold : COLORS.text} />
         </Pressable>
     ) : null;
 
@@ -101,11 +104,11 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, onTogglePin,
                     {pin}
                 </View>
                 <View style={styles.tileBody}>
-                    <Text style={styles.tileName} numberOfLines={2}>{game.name}</Text>
+                    <Text style={styles.tileName} numberOfLines={2}>{game.title}</Text>
                     {subtitleLine}
                     {hasAchievements && (
                         <>
-                            <ProgressBar value={percent} height={6} style={{ marginTop: 4 }} />
+                            {progressBars && <ProgressBar value={percent} height={6} style={{ marginTop: 4 }} />}
                             <Text style={styles.count} numberOfLines={1}>{`${unlocked}/${total} · ${Math.round(percent)}%`}</Text>
                         </>
                     )}
@@ -114,105 +117,127 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, onTogglePin,
         );
     }
 
-    // ---------- lista sem imagem ----------
-    if (variant === "compact") {
-        return (
-            <Pressable
-                {...pressableProps}
-                style={({ pressed }) => [styles.compact, game.pinned && styles.pinned, { opacity: pressed ? 0.85 : 1 }]}
-            >
-                <View style={styles.titleRow}>
-                    <Text style={styles.name} numberOfLines={1}>{game.name}</Text>
-                    {medal}
-                    {pin}
-                </View>
-                {/* sem tempo de jogo: contagem de conquistas e a barra com o % entre parênteses */}
-                {hasAchievements && (
-                    <>
-                        <Text style={styles.count} numberOfLines={1}>{tr("achievementsShort", { unlocked, total })}</Text>
-                        <View style={styles.barRow}>
-                            <ProgressBar value={percent} height={4} style={{ flex: 1 }} />
-                            <Text style={[styles.count, complete && { color: COLORS.gold }]}>
-                                ({percent.toFixed(1)}%)
-                            </Text>
-                        </View>
-                    </>
-                )}
-            </Pressable>
-        );
-    }
+    // ---------- linha (com ou sem imagem) ----------
+    const compact = variant === "compact";
+    // Completo: a medalha fica no lugar do %. Senão (zerado, ou um set
+    // masterizado que ganhou conquistas novas), ao lado do nome, com o %
+    const medalAsProgress = complete && !!medal && game.award !== "beaten";
+    const playtime = game.platform === "steam" ? playtimeLine(game.raw, tr) : null;
 
-    // ---------- card padrão: cápsula + informações ----------
+    return (
+        <View style={styles.item}>
+            <View style={styles.row}>
+                <Pressable
+                    {...pressableProps}
+                    accessibilityLabel={[
+                        game.name, subtitle, countText, game.pinned && tr("filterPinned"),
+                    ].filter(Boolean).join(", ")}
+                    style={({ pressed }) => [styles.main, compact && styles.mainCompact, { opacity: pressed ? 0.75 : 1 }]}
+                >
+                    {!compact && (
+                        <Image source={imageSource} onError={onError} style={square ? styles.squareImage : styles.capsule} resizeMode="cover" />
+                    )}
+                    <View style={styles.body}>
+                        <View style={styles.titleRow}>
+                            {game.pinned && <Ionicons name="pin" size={14} color={COLORS.gold} />}
+                            {/* a cápsula larga da Steam deixa menos espaço: nome em até 2 linhas */}
+                            <Text style={styles.name} numberOfLines={!compact && !square ? 2 : 1}>{game.title}</Text>
+                            {medal && !medalAsProgress && medal}
+                        </View>
+                        {!compact && subtitleLine}
+                        {progressBars && hasAchievements && <ProgressBar value={percent} height={3} style={{ marginTop: 3 }} />}
+                    </View>
+                    {hasAchievements && (
+                        <View style={[styles.progress, compact && styles.progressCompact]}>
+                            {medalAsProgress ? medal : (
+                                // para baixo: 99,9% não vira "100%"
+                                <Text style={[styles.percent, complete && { color: COLORS.gold }]}>{Math.floor(percent)}%</Text>
+                            )}
+                            <Text style={styles.count}>{`${unlocked}/${total}`}</Text>
+                        </View>
+                    )}
+                </Pressable>
+                {onToggleDetails && <DetailsChevron expanded={expanded} name={game.title} onPress={() => onToggleDetails(game)} />}
+            </View>
+
+            {expanded && (
+                <View style={styles.details}>
+                    {/* sem imagem, a linha não mostra o console */}
+                    {compact && !playtime && subtitleLine}
+                    <Text style={styles.detailText}>{countText ?? tr("filterWithoutAchievements")}</Text>
+                    {playtime && <Text style={styles.detailText}>{playtime}</Text>}
+                    <View style={styles.actions}>
+                        {onTogglePin && (
+                            <RowAction
+                                icon={game.pinned ? "pin" : "pin-outline"}
+                                color={game.pinned ? COLORS.gold : COLORS.accent}
+                                label={tr(game.pinned ? "unpinShort" : "pinShort")}
+                                a11y={tr(game.pinned ? "unpinGame" : "pinGame")}
+                                onPress={() => onTogglePin(game)}
+                            />
+                        )}
+                        {onLongPress && (
+                            <RowAction icon="refresh" color={COLORS.accent} label={tr("refreshShort")} onPress={() => onLongPress(game)} />
+                        )}
+                    </View>
+                </View>
+            )}
+        </View>
+    );
+}
+
+/** Botão dos detalhes de uma linha. */
+function RowAction({ icon, color, label, a11y, onPress }) {
     return (
         <Pressable
-            {...pressableProps}
-            style={({ pressed }) => [styles.row, game.pinned && styles.pinned, { opacity: pressed ? 0.85 : 1 }]}
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={a11y ?? label}
+            style={({ pressed }) => [styles.action, { opacity: pressed ? 0.8 : 1 }]}
         >
-            <Image source={imageSource} onError={onError} style={square ? styles.squareImage : styles.capsule} resizeMode="cover" />
-
-            {/* Mesmo arranjo de antes do redesign: nome (+ medalha e alfinete),
-                tempo de jogo, barra e contagem de conquistas, um embaixo do outro */}
-            <View style={styles.body}>
-                <View style={styles.titleRow}>
-                    <Text style={styles.name} numberOfLines={1}>{game.name}</Text>
-                    {medal}
-                    {pin}
-                </View>
-                {subtitleLine}
-                {hasAchievements && (
-                    <>
-                        <ProgressBar value={percent} height={8} style={{ marginTop: 4 }} />
-                        <Text style={styles.count} numberOfLines={1}>{countText}</Text>
-                    </>
-                )}
-            </View>
+            <Ionicons name={icon} size={17} color={color} />
+            <Text style={styles.actionLabel}>{label}</Text>
         </Pressable>
     );
 }
 
 const styles = StyleSheet.create({
-    // --- card padrão ---
-    row: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 10,
-        minHeight: 80,
-        marginBottom: 10,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: "transparent",
-    },
-    pinned: { borderColor: "rgba(255, 179, 0, 0.35)" },
+    // --- linha ---
+    item: { borderBottomWidth: 1, borderBottomColor: COLORS.borderSubtle },
+    row: { flexDirection: "row", alignItems: "center" },
+    main: { flex: 1, minWidth: 0, minHeight: 70, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 },
+    mainCompact: { minHeight: 54 },
     // cápsula na proporção exata da imagem da Steam (capsule_231x87, ~2,66:1),
     // para aparecer inteira, sem cortar as laterais
-    capsule: { width: 128, aspectRatio: 231 / 87, borderRadius: 8, backgroundColor: COLORS.surface2 },
+    capsule: { width: 104, aspectRatio: 231 / 87, borderRadius: 8, backgroundColor: COLORS.surface2 },
+    // ícone quadrado (RA)
+    squareImage: { width: 48, height: 48, borderRadius: 10, backgroundColor: COLORS.surface2 },
     body: { flex: 1, minWidth: 0, gap: 3 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    name: { flex: 1, fontFamily: FONTS.bodySemibold, fontSize: 16, color: COLORS.text },
+    name: { flexShrink: 1, fontFamily: FONTS.bodySemibold, fontSize: 15, lineHeight: 20, color: COLORS.text },
     meta: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
     // RA: ícone do console + nome do console
     metaRow: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
     consoleIcon: { width: 18, height: 18 },
     count: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
-    // ícone quadrado (RA): mesma altura da cápsula, em quadrado
-    squareImage: { width: 56, height: 56, borderRadius: 10, backgroundColor: COLORS.surface2 },
-    // alfinete pequeno na linha do nome; hitSlop leva a área de toque a ~44 px
-    pinButton: { padding: 2 },
-
-    // --- lista sem imagem ---
-    compact: {
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        marginBottom: 8,
-        borderRadius: 14,
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: "transparent",
-        gap: 3,
+    progress: { alignItems: "flex-end", gap: 2 },
+    progressCompact: { flexDirection: "row", alignItems: "center", gap: 8 },
+    percent: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.accent },
+    // detalhes (setinha)
+    details: { padding: 14, marginBottom: 12, gap: 6, borderRadius: 14, backgroundColor: COLORS.surface },
+    detailText: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textSoft },
+    actions: { flexDirection: "row", gap: 8, marginTop: 6 },
+    action: {
+        flex: 1,
+        minHeight: 44,
+        borderRadius: 12,
+        backgroundColor: COLORS.surface2,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
     },
-    barRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
+    actionLabel: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.text },
 
     // --- grade ---
     tile: {
@@ -224,6 +249,7 @@ const styles = StyleSheet.create({
         borderColor: "transparent",
         overflow: "hidden",
     },
+    pinned: { borderColor: "rgba(255, 179, 0, 0.35)" },
     // capa larga da Steam (header 460x215) inteira, sem corte
     cover: { width: "100%", aspectRatio: 460 / 215, backgroundColor: COLORS.surface2 },
     coverSquare: { aspectRatio: 1 },
@@ -262,5 +288,7 @@ export default memo(GameCardComponent, (prevProps, nextProps) => {
         && prevProps.onOpen === nextProps.onOpen
         && prevProps.onLongPress === nextProps.onLongPress
         && prevProps.onTogglePin === nextProps.onTogglePin
-        && prevProps.variant === nextProps.variant;
+        && prevProps.variant === nextProps.variant
+        && prevProps.expanded === nextProps.expanded
+        && prevProps.onToggleDetails === nextProps.onToggleDetails;
 });

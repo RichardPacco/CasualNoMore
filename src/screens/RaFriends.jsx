@@ -8,6 +8,7 @@ import { AppText, Button, Chip, TextField } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { AuthContext } from "@/src/context/AuthContext";
 import { getRaFriends, saveRaFriends } from "@/src/database/raDb";
+import useStaleGuard from "@/src/hooks/useStaleGuard";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 
@@ -81,22 +82,25 @@ export default function RaFriends({ navigation, header = null }) {
     const [error, setError] = useState(false);
     const [relation, setRelation] = useState("following");
     const [query, setQuery] = useState("");
+    const startRequest = useStaleGuard(ulid);
 
     /** Busca as duas listas no RA e grava no banco. */
     const load = useCallback(async () => {
+        const isStale = startRequest();
         try {
             const [following, followers] = await Promise.all([getUsersIFollow(), getUsersFollowingMe()]);
+            if (isStale()) return;
             const merged = mergeRelations(following.results, followers.results);
             setList(merged);
             setError(false);
             if (ulid) await saveRaFriends(ulid, merged);
         } catch (err) {
             console.warn("[RaFriends] falhou", err?.message);
-            setError(true);
+            if (!isStale()) setError(true);
         } finally {
-            setLoading(false);
+            if (!isStale()) setLoading(false);
         }
-    }, [ulid]);
+    }, [ulid, startRequest]);
 
     // Primeiro o banco (aparece na hora), depois a API
     useEffect(() => {

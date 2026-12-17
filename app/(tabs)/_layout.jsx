@@ -1,10 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as NavigationBar from "expo-navigation-bar";
-import { Tabs } from "expo-router";
-import { useSyncExternalStore } from "react";
+import { Tabs, useRouter } from "expo-router";
+import { useContext, useEffect, useSyncExternalStore } from "react";
 import { StatusBar, StyleSheet, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import '../globals.css';
+import { AuthContext } from "@/src/context/AuthContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { getOverlayOpen, subscribeOverlay } from "@/src/utils/overlayBar";
@@ -14,6 +15,7 @@ const TAB_ICONS = {
     GameStack: ["game-controller", "game-controller-outline"],
     FriendsStack: ["people", "people-outline"],
     ProfileStack: ["person-circle", "person-circle-outline"],
+    SettingsStack: ["settings", "settings-outline"],
 };
 
 /**
@@ -66,12 +68,21 @@ function FloatingTabBar({ state, descriptors, navigation, hidden }) {
 }
 
 /**
- * Layout de abas: GameStack, FriendsStack e ProfileStack, tema escuro e
- * tab bar flutuante.
+ * Layout de abas: GameStack, FriendsStack, ProfileStack e SettingsStack, tema
+ * escuro e tab bar flutuante. Sem nenhuma plataforma conectada (saiu), volta
+ * para o login.
  */
 export default function TabsLayout() {
     const { t } = useLanguage();
     const overlayOpen = useSyncExternalStore(subscribeOverlay, getOverlayOpen);
+
+    const router = useRouter();
+    const { accounts, loading } = useContext(AuthContext);
+    // não depende da API key em memória
+    const hasAccount = !!accounts.steam || !!accounts.ra;
+    useEffect(() => {
+        if (!loading && !hasAccount) router.replace("/(auth)/login");
+    }, [loading, hasAccount, router]);
 
     NavigationBar.setButtonStyleAsync("light");
 
@@ -89,6 +100,7 @@ export default function TabsLayout() {
                 <Tabs.Screen name="GameStack" options={{ title: t("tabGames") }} />
                 <Tabs.Screen name="FriendsStack" options={{ title: t("tabFriends") }} />
                 <Tabs.Screen name="ProfileStack" options={{ title: t("tabProfile") }} />
+                <Tabs.Screen name="SettingsStack" options={{ title: t("tabSettings") }} />
             </Tabs>
         </View>
     );

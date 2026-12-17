@@ -6,27 +6,26 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Button } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
-import { setOverlayOpen } from "@/src/utils/overlayBar";
+import { openOverlay } from "@/src/utils/overlayBar";
 
 const HIDDEN_OFFSET = 700; // deslocamento do painel fechado (fora da tela)
 
 /**
- * Painel "Filtrar e ordenar" (redesign, prancheta 05): junta o filtro e a
- * ordenação num só painel inferior. As escolhas ficam num rascunho e só valem
- * ao tocar em "Ver N jogos"; "Limpar" volta para os padrões.
+ * Painel inferior de filtros. As escolhas ficam num rascunho e só valem ao
+ * tocar em "Ver N jogos"; "Limpar" volta para os padrões.
  *
  * Props: visible, onClose, filterOptions [{label,value}], counts {value: n},
- * filter, sortOptions [{label,value}], sort, onApply({ filter, sort, console }),
- * defaultFilter, defaultSort, filterTitle (título da seção de filtro).
- * Sem `sortOptions` ou `filterOptions` (lista vazia), a seção não aparece;
- * a contagem do botão usa então `counts.all` (ou `computeCounts(...).all`).
+ * filter, onApply({ filter, console }), defaultFilter, filterTitle (título da
+ * seção de filtro).
  * Opcionais (biblioteca do RA):
  * - consoleOptions [{label,value,count}] + consoleValue: filtro de console,
  *   também no rascunho (null = todos);
  * - computeCounts(consoleId): contagens dos filtros para o console do
  *   rascunho (senão usa `counts`);
  * - toggles [{key,label,value,onChange}]: preferências que valem na hora
- *   (ex.: esconder hacks), fora do rascunho.
+ *   (ex.: esconder hacks), fora do rascunho;
+ * - top e extra: conteúdo da tela no
+ *   começo e no fim do painel.
  */
 export default function FilterSortSheet({
     visible,
@@ -35,15 +34,14 @@ export default function FilterSortSheet({
     filterTitle,
     counts = {},
     filter,
-    sortOptions,
-    sort,
     onApply,
     defaultFilter = "all",
-    defaultSort = "recentPlaytime",
     consoleOptions = null,
     consoleValue = null,
     computeCounts = null,
     toggles = null,
+    top = null,
+    extra = null,
 }) {
     const { t } = useLanguage();
     const insets = useSafeAreaInsets();
@@ -51,20 +49,17 @@ export default function FilterSortSheet({
     const closingRef = useRef(false);
 
     const [draftFilter, setDraftFilter] = useState(filter);
-    const [draftSort, setDraftSort] = useState(sort);
     const [draftConsole, setDraftConsole] = useState(consoleValue);
 
     // Esconde a tab bar enquanto o painel está aberto
     useEffect(() => {
-        setOverlayOpen(visible);
-        return () => setOverlayOpen(false);
+        if (visible) return openOverlay();
     }, [visible]);
 
     // Ao abrir: rascunho = valores atuais, e anima a entrada
     useEffect(() => {
         if (!visible) return;
         setDraftFilter(filter);
-        setDraftSort(sort);
         setDraftConsole(consoleValue);
         closingRef.current = false;
         anim.setValue(HIDDEN_OFFSET);
@@ -96,13 +91,12 @@ export default function FilterSortSheet({
     if (!visible) return null;
 
     const apply = () => {
-        onApply({ filter: draftFilter, sort: draftSort, console: draftConsole });
+        onApply({ filter: draftFilter, console: draftConsole });
         close();
     };
 
     const reset = () => {
         setDraftFilter(defaultFilter);
-        setDraftSort(defaultSort);
         setDraftConsole(null);
     };
 
@@ -120,7 +114,7 @@ export default function FilterSortSheet({
                 <View style={styles.handle} />
 
                 <View style={styles.header}>
-                    <AppText variant="subtitle" style={{ fontSize: 22 }}>{t("filterSortTitle")}</AppText>
+                    <AppText variant="subtitle" style={{ fontSize: 22 }}>{t("filtersTitle")}</AppText>
                     <Pressable
                         onPress={close}
                         accessibilityRole="button"
@@ -132,6 +126,8 @@ export default function FilterSortSheet({
                 </View>
 
                 <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 18 }} showsVerticalScrollIndicator={false}>
+                    {top}
+
                     {filterOptions?.length > 0 && (
                     <View style={styles.section}>
                         <AppText variant="label">{filterTitle ?? t("filterShowLabel")}</AppText>
@@ -209,29 +205,7 @@ export default function FilterSortSheet({
                         </View>
                     )}
 
-                    {sortOptions?.length > 0 && (
-                    <View style={styles.section}>
-                        <AppText variant="label">{t("sortTitle")}</AppText>
-                        <View accessibilityRole="radiogroup" style={styles.segment}>
-                            {sortOptions.map(opt => {
-                                const on = draftSort === opt.value;
-                                return (
-                                    <Pressable
-                                        key={opt.value}
-                                        onPress={() => setDraftSort(opt.value)}
-                                        accessibilityRole="radio"
-                                        accessibilityState={{ checked: on }}
-                                        style={[styles.segmentItem, on && styles.segmentItemOn]}
-                                    >
-                                        <Text style={[styles.segmentLabel, { color: on ? COLORS.text : COLORS.textSoft }]} numberOfLines={1}>
-                                            {opt.label}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-                    </View>
-                    )}
+                    {extra}
                 </ScrollView>
 
                 <View style={styles.footer}>
@@ -293,24 +267,6 @@ const styles = StyleSheet.create({
     optionOff: { backgroundColor: COLORS.bg, borderColor: COLORS.border },
     optionLabel: { flex: 1, fontFamily: FONTS.bodyMedium, fontSize: 14, color: COLORS.text },
     optionCount: { fontFamily: FONTS.bodySemibold, fontSize: 12 },
-    segment: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 4,
-        padding: 4,
-        borderRadius: 14,
-        backgroundColor: COLORS.bg,
-    },
-    segmentItem: {
-        width: "49.2%",
-        height: 40,
-        borderRadius: 10,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 6,
-    },
-    segmentItemOn: { backgroundColor: COLORS.border },
-    segmentLabel: { fontFamily: FONTS.bodySemibold, fontSize: 13 },
     footer: { flexDirection: "row", gap: 10 },
     consoles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     consoleChip: {

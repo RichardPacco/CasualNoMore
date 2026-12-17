@@ -17,7 +17,7 @@ const HIDDEN_OFFSET = 700; // deslocamento do painel fechado (fora da tela)
  *
  * Props: visible, onClose, filterOptions [{label,value}], counts {value: n},
  * filter, sortOptions [{label,value}], sort, onApply({ filter, sort, console }),
- * defaultFilter, defaultSort.
+ * defaultFilter, defaultSort, filterTitle (título da seção de filtro).
  * Sem `sortOptions` ou `filterOptions` (lista vazia), a seção não aparece;
  * a contagem do botão usa então `counts.all` (ou `computeCounts(...).all`).
  * Opcionais (biblioteca do RA):
@@ -32,6 +32,7 @@ export default function FilterSortSheet({
     visible,
     onClose,
     filterOptions,
+    filterTitle,
     counts = {},
     filter,
     sortOptions,
@@ -133,7 +134,7 @@ export default function FilterSortSheet({
                 <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 18 }} showsVerticalScrollIndicator={false}>
                     {filterOptions?.length > 0 && (
                     <View style={styles.section}>
-                        <AppText variant="label">{t("filterShowLabel")}</AppText>
+                        <AppText variant="label">{filterTitle ?? t("filterShowLabel")}</AppText>
                         <View style={styles.grid}>
                             {filterOptions.map(opt => {
                                 const on = draftFilter === opt.value;

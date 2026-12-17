@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { getUserWantToPlayList, raMedia } from "@/src/api/retroachievements";
 import AwardMedal from "@/src/components/AwardMedal";
 import FilterSortSheet from "@/src/components/FilterSortSheet";
+import GameStatsBar from "@/src/components/GameStatsBar";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import RadioSheet from "@/src/components/RadioSheet";
 import { AppText, Button, TextField } from "@/src/components/ui";
@@ -15,8 +16,11 @@ import { ensureRaGameRow, getAllRaGames } from "@/src/database/raDb";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { raTitleFlags, toLibraryGame, toWantToPlayRow } from "@/src/platforms/ra/adapter";
 import { consoleIcon } from "@/src/platforms/ra/consoleIcons";
+import { useGameStats } from "@/src/platforms/ra/gameStats";
 import { loadWantToPlay, saveWantToPlay } from "@/src/platforms/ra/wantToPlay";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { formatPercent } from "@/src/utils/formatPercent";
+import { formatHours, formatRate, formatRatio, MIN_SAMPLES, pointsPerHour, retroRatio } from "@/src/utils/gameStatsFormat";
 import { showToast } from "@/src/utils/toast";
 
 // Ordenações: rótulo e direção padrão ("asc" = menor/A primeiro)
@@ -25,32 +29,111 @@ const SORTS = {
     console: { label: "console", dir: "asc" },
     achievements: { label: "achievements", dir: "desc" },
     points: { label: "raPoints", dir: "desc" },
+    // pelas estatísticas do jogo (gameStats)
+    pointsPerHour: { label: "sortPointsPerHour", dir: "desc" },
+    masteryTime: { label: "sortMasteryTime", dir: "asc" },
+    beatTime: { label: "sortBeatTime", dir: "asc" },
+    retroPoints: { label: "truePoints", dir: "desc" },
+    ratio: { label: "sortRatio", dir: "asc" },
+    players: { label: "players", dir: "desc" },
+    rarest: { label: "sortRarest", dir: "desc" },
 };
 
-/** Ordena as entradas pelo tipo e direção (desempate pelo nome). */
+// Faixas do filtro de tempo de mastery, em horas (min incluso, max não)
+const TIME_RANGES = [
+    { value: "upTo5", min: 0, max: 5 },
+    { value: "5to10", min: 5, max: 10 },
+    { value: "10to25", min: 10, max: 25 },
+    { value: "25to50", min: 25, max: 50 },
+    { value: "over50", min: 50, max: Infinity },
+];
+
+/** Faixa de tempo de mastery do jogo, ou null sem o dado. */
+function timeRangeOf(entry) {
+    const seconds = entry.stats?.masterySeconds;
+    if (!seconds) return null;
+    const hours = seconds / 3600;
+    return TIME_RANGES.find(r => hours >= r.min && hours < r.max).value;
+}
+
+/**
+ * Ordena as entradas pelo tipo e direção (desempate pelo nome). Jogos sem o
+ * dado da ordenação ficam no fim nas duas direções.
+ */
 function sortEntries(list, type, dir) {
     const sign = dir === "desc" ? -1 : 1;
     const byName = (a, b) => a.name.localeCompare(b.name);
     const value = {
         achievements: e => e.achievements,
         points: e => e.points,
+        pointsPerHour: e => e.rate,
+        masteryTime: e => e.stats?.masterySeconds,
+        beatTime: e => e.stats?.beatSeconds,
+        retroPoints: e => e.stats?.retroPoints,
+        ratio: e => e.ratio,
+        players: e => e.stats?.players,
+        rarest: e => e.stats?.rarestPercent,
     }[type];
     return [...list].sort((a, b) => {
         let diff;
         if (type === "name") diff = byName(a, b);
         else if (type === "console") diff = (a.consoleName || "").localeCompare(b.consoleName || "");
-        else diff = value(a) - value(b);
+        else {
+            const va = value(a) ?? null, vb = value(b) ?? null;
+            if (va === null || vb === null) {
+                return (va === null) - (vb === null) || byName(a, b);
+            }
+            diff = va - vb;
+        }
         return sign * diff || byName(a, b);
     });
 }
 
+/** "305 pontos · 370 RetroPoints (1,21x)" (só os pontos até as estatísticas chegarem). */
+function scoreText({ points, stats, ratio }, tr, language) {
+    const text = tr("points", { n: points.toLocaleString() });
+    if (!stats) return text;
+    return `${text} · ${tr("truePointsValue", { n: stats.retroPoints.toLocaleString() })}${ratio !== null ? ` (${formatRatio(ratio, language)})` : ""}`;
+}
+
+/** "~5 h · 60 pontos/h": tempo de mastery e pontos por hora (null sem estatísticas). */
+function timeText({ stats, rate }, tr, language) {
+    if (!stats) return null;
+    if (!stats.masterySeconds) return tr("noMasteryTime");
+    const parts = [formatHours(stats.masterySeconds, language)];
+    if (rate !== null) parts.push(tr("pointsPerHour", { n: formatRate(rate, language) }));
+    if (stats.masterySamples < MIN_SAMPLES) parts.push(tr("fewData"));
+    return parts.join(" · ");
+}
+
+/** Valor da ordenação escolhida, quando ele não está nas linhas fixas do jogo. */
+function sortDetail({ stats }, sort, tr, language) {
+    if (!stats) return null;
+    switch (sort) {
+        case "beatTime": return stats.beatSeconds
+            ? tr("wtpBeatTime", { time: formatHours(stats.beatSeconds, language) })
+                + (stats.beatSamples < MIN_SAMPLES ? ` · ${tr("fewData")}` : "")
+            : tr("wtpNoBeatTime");
+        case "players": return tr("wtpPlayers", { n: stats.players.toLocaleString() });
+        case "rarest": return stats.rarestPercent === null ? null
+            : tr("wtpRarest", { n: formatPercent(stats.rarestPercent, language) });
+        default: return null;
+    }
+}
+
 /**
- * Linha de um jogo da lista: ícone, nome, selo do console, conquistas e
- * pontos do set (a lista é de jogos que ainda não foram jogados, então sem
- * barra de progresso).
+ * Linha de um jogo da lista: ícone, nome, selo do console, conquistas,
+ * pontos e RetroPoints do set, tempo de mastery e pontos por hora (a lista é
+ * de jogos que ainda não foram jogados, então sem barra de progresso). Nas
+ * ordenações por outro dado, uma linha a mais com ele. Um "M" vermelho ao lado
+ * do nome avisa que o jogo tem conquistas perdíveis (missable).
  */
-const WtpRow = memo(function WtpRow({ entry, onOpen }) {
-    const { t: tr } = useLanguage();
+const WtpRow = memo(function WtpRow({ entry, sort, onOpen }) {
+    const { t: tr, language } = useLanguage();
+    const score = scoreText(entry, tr, language);
+    const time = timeText(entry, tr, language);
+    const detail = sortDetail(entry, sort, tr, language);
+    const missable = entry.stats?.missable ?? 0;
     const icon = consoleIcon(entry.consoleId);
     return (
         <Pressable
@@ -60,14 +143,22 @@ const WtpRow = memo(function WtpRow({ entry, onOpen }) {
                 entry.name,
                 entry.consoleName,
                 tr("wtpAchievements", { n: entry.achievements }),
-                tr("points", { n: entry.points }),
-            ].join(", ")}
+                score,
+                time,
+                detail,
+                missable > 0 && tr("wtpHasMissable", { n: missable }),
+            ].filter(Boolean).join(", ")}
             style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
         >
             <Image source={{ uri: raMedia(entry.imageIcon) }} style={styles.icon} />
             <View style={styles.body}>
                 <View style={styles.titleRow}>
                     <Text style={styles.name} numberOfLines={1}>{entry.name}</Text>
+                    {missable > 0 && (
+                        <View style={styles.missable}>
+                            <Text style={styles.missableText}>M</Text>
+                        </View>
+                    )}
                     {entry.award && <AwardMedal award={entry.award} size={20} />}
                 </View>
                 <View style={styles.metaRow}>
@@ -79,9 +170,9 @@ const WtpRow = memo(function WtpRow({ entry, onOpen }) {
                         {tr("wtpAchievements", { n: entry.achievements.toLocaleString() })}
                     </Text>
                 </View>
-                <Text style={[styles.meta, styles.points]} numberOfLines={1}>
-                    {tr("points", { n: entry.points.toLocaleString() })}
-                </Text>
+                <Text style={[styles.meta, styles.points]} numberOfLines={1}>{score}</Text>
+                {time && <Text style={[styles.meta, styles.detail]} numberOfLines={1}>{time}</Text>}
+                {detail && <Text style={[styles.meta, styles.detail]} numberOfLines={1}>{detail}</Text>}
             </View>
         </Pressable>
     );
@@ -90,14 +181,14 @@ const WtpRow = memo(function WtpRow({ entry, onOpen }) {
 /**
  * Lista "Quero jogar" do RetroAchievements (tela própria, aberta pela
  * biblioteca do RA), no espírito da página do site adaptada ao celular:
- * busca, ordenação (tipo + direção), filtros (console, só com conquistas,
- * hacks/subsets), contagem "X de Y jogos" e "Me surpreenda".
+ * busca, ordenação (tipo + direção), filtros (tempo de mastery, console, só
+ * com conquistas, sem perdíveis, hacks/subsets), contagem "X de Y jogos" e "Me surpreenda".
  *
  * A lista vem salva da sincronização da biblioteca (uma chamada só) e é
  * atualizada ao puxar para baixo. É uma lista de jogos ainda não jogados,
  * então não mostra progresso (só a medalha, no caso raro de um jogo dela já
- * estar masterizado ou zerado). A API da lista não traz RetroPoints,
- * RetroRatio nem data de lançamento.
+ * estar masterizado ou zerado). A API da lista não traz tempos, RetroPoints
+ * nem jogadores: vêm das estatísticas de cada jogo (gameStats).
  */
 export default function RaWantToPlay({ navigation }) {
     const { t: tr } = useLanguage();
@@ -105,6 +196,7 @@ export default function RaWantToPlay({ navigation }) {
     const { settings, updateSettings } = useSettings();
     const ulid = accounts.ra?.ulid ?? null;
 
+    const { stats } = useGameStats();
     const [items, setItems] = useState(null);          // lista da API (null = carregando)
     const [rows, setRows] = useState(() => new Map());  // gameId -> linha da biblioteca
     const [refreshing, setRefreshing] = useState(false);
@@ -116,6 +208,8 @@ export default function RaWantToPlay({ navigation }) {
     const [sortVisible, setSortVisible] = useState(false);
     const [consoleFilter, setConsoleFilter] = useState(null);
     const [onlyWithAch, setOnlyWithAch] = useState(true);
+    const [noMissable, setNoMissable] = useState(false);
+    const [timeFilter, setTimeFilter] = useState("all");
     const [filterVisible, setFilterVisible] = useState(false);
 
     /** Troca o tipo de ordenação e volta a direção para a padrão dele. */
@@ -185,6 +279,8 @@ export default function RaWantToPlay({ navigation }) {
             || !!row.mostRecentAwardedDate || !!row.highestAwardKind
         );
         const lib = inLibrary ? toLibraryGame(row) : null;
+        const points = Number(i.PointsTotal) || 0;
+        const gameStats = stats.get(id) ?? null;
         return {
             key: `ra:${id}`,
             id,
@@ -193,20 +289,33 @@ export default function RaWantToPlay({ navigation }) {
             consoleId: Number(i.ConsoleID) || null,
             consoleName: i.ConsoleName || "",
             achievements,
-            points: Number(i.PointsTotal) || 0,
+            points,
+            stats: gameStats,
+            rate: pointsPerHour(points, gameStats?.masterySeconds),
+            ratio: retroRatio(gameStats?.retroPoints, points),
             award: lib?.award ?? null,
             flags: raTitleFlags(i.Title),
             source: i,
             inLibrary,
         };
-    }), [items, rows]);
+    }), [items, rows, stats]);
 
-    // Base dos filtros: hacks/subsets (preferências) e "só com conquistas"
-    const base = useMemo(() => entries.filter(e =>
+    // Hacks/subsets (preferências) e "só com conquistas"
+    const available = useMemo(() => entries.filter(e =>
         !(settings.hideHacks && e.flags.hack)
         && !(settings.hideSubsets && e.flags.subset)
         && (!onlyWithAch || e.achievements > 0)
     ), [entries, settings.hideHacks, settings.hideSubsets, onlyWithAch]);
+
+    // Jogos para buscar as estatísticas (tempo de mastery etc.): com conquistas e não escondidos
+    const statsIds = useMemo(() => available.filter(e => e.achievements > 0).map(e => e.id), [available]);
+
+    // Base dos filtros do painel. Jogo ainda sem estatísticas não entra em
+    // "sem perdíveis": não dá para saber
+    const base = useMemo(
+        () => (noMissable ? available.filter(e => e.stats?.missable === 0) : available),
+        [available, noMissable]
+    );
 
     const consoleOptions = useMemo(() => {
         const byId = new Map();
@@ -219,18 +328,26 @@ export default function RaWantToPlay({ navigation }) {
         return [...byId.values()].sort((a, b) => a.label.localeCompare(b.label));
     }, [base]);
 
-    /** Quantos jogos aparecem com o console escolhido (para o botão do painel). */
-    const countFilters = useCallback((consoleId) => ({
-        all: consoleId == null ? base.length : base.filter(e => e.consoleId === consoleId).length,
-    }), [base]);
+    /** Quantos jogos há em cada faixa de tempo com o console escolhido. */
+    const countFilters = useCallback((consoleId) => {
+        const counts = { all: 0 };
+        for (const e of base) {
+            if (consoleId != null && e.consoleId !== consoleId) continue;
+            counts.all++;
+            const range = timeRangeOf(e);
+            if (range) counts[range] = (counts[range] ?? 0) + 1;
+        }
+        return counts;
+    }, [base]);
 
     const shown = useMemo(() => {
         const q = query.trim().toLowerCase();
         const list = base
             .filter(e => consoleFilter == null || e.consoleId === consoleFilter)
+            .filter(e => timeFilter === "all" || timeRangeOf(e) === timeFilter)
             .filter(e => !q || e.name.toLowerCase().includes(q));
         return sortEntries(list, sort, sortDir);
-    }, [base, consoleFilter, query, sort, sortDir]);
+    }, [base, consoleFilter, timeFilter, query, sort, sortDir]);
 
     /** Abre o jogo (criando a linha no banco se nunca foi jogado). */
     const openGame = useCallback(async (entry) => {
@@ -245,7 +362,7 @@ export default function RaWantToPlay({ navigation }) {
         openGame(shown[Math.floor(Math.random() * shown.length)]);
     }, [shown, openGame]);
 
-    const renderItem = useCallback(({ item }) => <WtpRow entry={item} onOpen={openGame} />, [openGame]);
+    const renderItem = useCallback(({ item }) => <WtpRow entry={item} sort={sort} onOpen={openGame} />, [openGame, sort]);
 
     const sortOptions = useMemo(
         () => Object.keys(SORTS).map(type => ({ value: type, label: tr(SORTS[type].label) })),
@@ -255,8 +372,17 @@ export default function RaWantToPlay({ navigation }) {
         { value: "asc", label: tr("dirAsc"), icon: "arrow-up" },
         { value: "desc", label: tr("dirDesc"), icon: "arrow-down" },
     ], [tr]);
+    const timeOptions = useMemo(() => [
+        { value: "all", label: tr("timeAny") },
+        ...TIME_RANGES.map(({ value, min, max }) => ({
+            value,
+            label: min === 0 ? tr("timeUpTo", { n: max })
+                : max === Infinity ? tr("timeOver", { n: min })
+                    : tr("timeBetween", { min, max }),
+        })),
+    ], [tr]);
     const sortLabel = tr(SORTS[sort].label);
-    const filtersActive = consoleFilter != null || !onlyWithAch;
+    const filtersActive = consoleFilter != null || timeFilter !== "all" || noMissable || !onlyWithAch;
 
     return (
         <View style={styles.screen}>
@@ -282,6 +408,16 @@ export default function RaWantToPlay({ navigation }) {
                         returnKeyType="search"
                         containerStyle={{ flex: 1 }}
                         left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
+                        right={query ? (
+                            <Pressable
+                                onPress={() => setQuery("")}
+                                accessibilityRole="button"
+                                accessibilityLabel={tr("clearSearch")}
+                                style={styles.clearButton}
+                            >
+                                <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
+                            </Pressable>
+                        ) : null}
                     />
                     <Pressable
                         onPress={() => setSortVisible(true)}
@@ -316,6 +452,8 @@ export default function RaWantToPlay({ navigation }) {
                         <Text style={styles.surpriseText}>{tr("surpriseMe")}</Text>
                     </Pressable>
                 </View>
+
+                <GameStatsBar gameIds={statsIds} />
             </View>
 
             {items === null ? (
@@ -354,10 +492,11 @@ export default function RaWantToPlay({ navigation }) {
             <FilterSortSheet
                 visible={filterVisible}
                 onClose={() => setFilterVisible(false)}
-                filterOptions={[]}
+                filterTitle={tr("sortMasteryTime")}
+                filterOptions={timeOptions}
                 counts={countFilters(consoleFilter)}
                 computeCounts={countFilters}
-                filter="all"
+                filter={timeFilter}
                 defaultFilter="all"
                 sortOptions={[]}
                 sort={null}
@@ -365,10 +504,11 @@ export default function RaWantToPlay({ navigation }) {
                 consoleValue={consoleFilter}
                 toggles={[
                     { key: "onlyWithAch", label: tr("wtpOnlyWithAch"), value: onlyWithAch, onChange: setOnlyWithAch },
+                    { key: "noMissable", label: tr("wtpNoMissable"), value: noMissable, onChange: setNoMissable },
                     { key: "hideHacks", label: tr("hideHacks"), value: settings.hideHacks, onChange: v => updateSettings({ hideHacks: v }) },
                     { key: "hideSubsets", label: tr("hideSubsets"), value: settings.hideSubsets, onChange: v => updateSettings({ hideSubsets: v }) },
                 ]}
-                onApply={({ console: c }) => setConsoleFilter(c ?? null)}
+                onApply={({ filter, console: c }) => { setTimeFilter(filter); setConsoleFilter(c ?? null); }}
             />
         </View>
     );
@@ -389,6 +529,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     searchRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+    clearButton: { width: 36, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
     iconButton48: {
         width: 48,
         height: 48,
@@ -451,5 +592,16 @@ const styles = StyleSheet.create({
     consoleText: { flexShrink: 1, fontFamily: FONTS.bodyMedium, fontSize: 11, color: COLORS.textSoft },
     meta: { flexShrink: 1, fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
     points: { color: COLORS.gold },
+    // mesma cor da etiqueta "Perdível" das conquistas
+    missable: {
+        minWidth: 20,
+        height: 20,
+        borderRadius: 6,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: `${COLORS.danger}1F`,
+    },
+    missableText: { fontFamily: FONTS.bodySemibold, fontSize: 12, color: COLORS.danger },
+    detail: { color: COLORS.textSoft },
     empty: { alignItems: "center", paddingVertical: 48, gap: 12 },
 });

@@ -180,6 +180,43 @@ export function getUserWantToPlayList(u) {
     return fetchAllPages("GetUserWantToPlayList", { u });
 }
 
+/**
+ * Estatísticas de um jogo entre todos os jogadores (uma requisição):
+ * - masterySeconds / masterySamples: tempo mediano até a mastery e quantos
+ *   jogadores entraram na mediana (null = ninguém masterizou)
+ * - beatSeconds / beatSamples: o mesmo para zerar em hardcore
+ * - players: jogadores no total
+ * - retroPoints: soma dos RetroPoints das conquistas
+ * - missable: quantas conquistas são perdíveis
+ * - rarestPercent: % dos jogadores com a conquista mais rara (mesma conta da
+ *   raridade no app: todos os desbloqueios ÷ jogadores)
+ * Jogo que não existe (404) volta com tudo vazio.
+ */
+export async function getGameProgression(gameId) {
+    let data;
+    try {
+        data = await raFetch("GetGameProgression", { i: gameId });
+    } catch (err) {
+        if (err?.status !== 404) throw err;
+    }
+    const num = (v) => Number(v) || 0;
+    const median = (seconds, samples) => (num(samples) > 0 && num(seconds) > 0 ? num(seconds) : null);
+
+    const achievements = Object.values(data?.Achievements ?? {});
+    const players = num(data?.NumDistinctPlayers);
+    const rarest = Math.min(...achievements.map(a => num(a.NumAwarded)));
+    return {
+        masterySeconds: median(data?.MedianTimeToMaster, data?.TimesUsedInMasteryMedian),
+        masterySamples: num(data?.TimesUsedInMasteryMedian),
+        beatSeconds: median(data?.MedianTimeToBeatHardcore, data?.TimesUsedInHardcoreBeatMedian),
+        beatSamples: num(data?.TimesUsedInHardcoreBeatMedian),
+        players,
+        retroPoints: achievements.reduce((sum, a) => sum + num(a.TrueRatio), 0),
+        missable: achievements.filter(a => a.Type === "missable").length,
+        rarestPercent: players > 0 && achievements.length > 0 ? Math.min(100, (rarest / players) * 100) : null,
+    };
+}
+
 /** Quem o dono da key segue (todas as páginas). */
 export function getUsersIFollow() {
     return fetchAllPages("GetUsersIFollow");

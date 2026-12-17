@@ -7,7 +7,7 @@ Browse your libraries, track your achievement progress, compare with friends and
 > This app is a personal project. It is not affiliated with Valve, Steam or RetroAchievements.
 > Retro achievement data: [RetroAchievements.org](https://retroachievements.org).
 
-Current version: **5.5.0**
+Current version: **5.5.1**
 
 **Download:** get the latest APK from the [Releases page](https://github.com/RichardPacco/CasualNoMore/releases). Once installed, the app updates itself from **Profile → Check for updates**.
 
@@ -88,6 +88,7 @@ Other useful commands:
 
 ```bash
 npm run lint              # ESLint
+npm test                  # automated tests (node:test, no device needed)
 npm run android           # expo run:android (local dev build)
 ```
 
@@ -178,6 +179,7 @@ src/
   screens/               # screen components (library, game, friends, profile...)
   theme/                 # colors and fonts
   utils/                 # helpers (dates, playtime, toast, CDN...)
+tests/                   # automated tests for the logic (npm test)
 assets/                  # images and icons
 app.config.js            # Expo app config (name, version, icons, plugins)
 eas.json                 # EAS build profiles
@@ -221,7 +223,7 @@ Navegue pelas suas bibliotecas, acompanhe seu progresso de conquistas, compare c
 > Este app é um projeto pessoal. Não é afiliado à Valve, à Steam ou ao RetroAchievements.
 > Dados de conquistas retrô: [RetroAchievements.org](https://retroachievements.org).
 
-Versão atual: **5.5.0**
+Versão atual: **5.5.1**
 
 **Download:** baixe o APK mais recente na [página de Releases](https://github.com/RichardPacco/CasualNoMore/releases). Depois de instalado, o app se atualiza pelo **Perfil → Verificar atualização**.
 
@@ -302,6 +304,7 @@ Outros comandos úteis:
 
 ```bash
 npm run lint              # ESLint
+npm test                  # testes automatizados (node:test, sem aparelho)
 npm run android           # expo run:android (build de dev local)
 ```
 
@@ -392,6 +395,7 @@ src/
   screens/               # telas (biblioteca, jogo, amigos, perfil...)
   theme/                 # cores e fontes
   utils/                 # utilitários (datas, tempo de jogo, toast, CDN...)
+tests/                   # testes automatizados da lógica (npm test)
 assets/                  # imagens e ícones
 app.config.js            # config do app Expo (nome, versão, ícones, plugins)
 eas.json                 # perfis de build EAS

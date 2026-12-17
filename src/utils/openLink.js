@@ -8,20 +8,26 @@ const STEAM_HOST = /^https?:\/\/([^/?#]+\.)?(steampowered\.com|steamcommunity\.c
 /** Link da Steam (loja, comunidade, perfis...)? */
 export const isSteamUrl = (url) => STEAM_HOST.test(url || "");
 
+/** Página que o navegador interno pode abrir: https e fora da Steam. */
+export const opensInApp = (url) => /^https:\/\//i.test(url || "") && !isSteamUrl(url);
+
 // Preferência do Perfil ("Abrir links dentro do app"), espelhada aqui pelo
 // SettingsProvider para openLink funcionar fora de componentes.
 let useInAppBrowser = true;
 export const setInAppBrowser = (enabled) => { useInAppBrowser = !!enabled; };
 
 /**
- * Abre um link: páginas web no navegador interno (app/web.jsx) ou, com a
- * opção do Perfil desligada, no navegador do celular. Links da Steam e os
- * que não são web (steam://, mailto:...) sempre vão para o sistema.
+ * Abre um link: páginas https no navegador interno (app/web.jsx) ou, com a
+ * opção do Perfil desligada, no navegador do celular. Links da Steam, os
+ * http:// sem criptografia (o APK bloqueia no WebView) e os que não são web
+ * (steam://, mailto:...) sempre vão para o sistema.
  */
 export function openLink(url) {
     if (!url) return;
-    if (useInAppBrowser && /^https?:\/\//i.test(url) && !isSteamUrl(url)) {
-        router.push({ pathname: "/web", params: { url } });
+    if (useInAppBrowser && opensInApp(url)) {
+        // O expo-router decodifica o parâmetro duas vezes: sem codificar uma a
+        // mais, "&", "#" e "+" dentro da URL (nomes de jogos) se perdem
+        router.push({ pathname: "/web", params: { url: encodeURIComponent(url) } });
         return;
     }
     Linking.openURL(url).catch(err => console.error("Failed to open URL:", url, err));

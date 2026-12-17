@@ -5,7 +5,7 @@ import { BackHandler, Linking, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
-import { isSteamUrl } from "@/src/utils/openLink";
+import { opensInApp } from "@/src/utils/openLink";
 import { COLORS, FONTS } from "@/src/theme/colors";
 
 /** Domínio sem "www." para a linha de baixo do cabeçalho. */
@@ -18,8 +18,8 @@ function hostOf(url) {
  * Navegador interno: abre páginas web dentro do app (rota /web?url=...).
  * Cabeçalho com fechar, título e domínio da página, recarregar e abrir no
  * navegador do sistema; barra de carregamento; o voltar do Android volta
- * no histórico da página antes de fechar a tela. Links da Steam e os que
- * não são web (steam://, mailto:, intent:...) vão para o sistema.
+ * no histórico da página antes de fechar a tela. Links da Steam e os http://
+ * sem criptografia vão para o sistema (ver openLink).
  */
 export default function WebScreen() {
     const { url } = useLocalSearchParams();
@@ -83,7 +83,7 @@ export default function WebScreen() {
                     onLoadEnd={() => setLoading(false)}
                     onError={() => setFailed(true)}
                     onShouldStartLoadWithRequest={req => {
-                        if (/^(https?|about|data|blob):/i.test(req.url) && !isSteamUrl(req.url)) return true;
+                        if (opensInApp(req.url) || /^(about|data|blob):/i.test(req.url)) return true;
                         Linking.openURL(req.url).catch(() => { });
                         return false;
                     }}

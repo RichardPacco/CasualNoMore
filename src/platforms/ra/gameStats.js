@@ -27,11 +27,15 @@ const STATS_MS = 5000;
  * - stats: Map gameId -> campos de getGameProgression + syncedAt
  * - done/total: andamento da busca atual
  * - error: null | "connection" | "key" (por que a última busca parou)
+ * - halts: quantas buscas terminaram antes do fim (Parar ou erro); serve para
+ *   a busca automática não recomeçar na mesma visita à tela
  */
-let state = { stats: new Map(), loaded: false, running: false, done: 0, total: 0, error: null };
+const EMPTY = { stats: new Map(), loaded: false, running: false, done: 0, total: 0, error: null, halts: 0 };
+let state = EMPTY;
 const listeners = new Set();
-let cancelled = false;
 let loading = null;
+// Busca em andamento: { stop(error) } ou null
+let current = null;
 
 function setState(patch) {
     state = { ...state, ...patch };
@@ -45,15 +49,26 @@ const subscribe = (listener) => {
 
 /** Lê o que está salvo no banco (uma vez). */
 function loadStats() {
-    loading ??= getRaGameStats().then(saved => {
-        setState({ stats: new Map([...saved, ...state.stats]), loaded: true });
-    });
+    if (!loading) {
+        const mine = getRaGameStats().then(saved => {
+            if (loading !== mine) return; // resetGameStats no meio da leitura
+            setState({ stats: new Map([...saved, ...state.stats]), loaded: true });
+        });
+        loading = mine;
+    }
     return loading;
 }
 
-/** Para a busca (o que já chegou fica salvo). */
+/** Para a busca na hora, cancelando as requisições (o que já chegou fica salvo). */
 export function stopGameStats() {
-    cancelled = true;
+    current?.stop(null);
+}
+
+/** Esquece o que está na memória (chamar ao limpar o banco). */
+export function resetGameStats() {
+    stopGameStats();
+    loading = null;
+    setState({ ...EMPTY, halts: state.halts });
 }
 
 /**
@@ -62,16 +77,31 @@ export function stopGameStats() {
  * interrompida continua de onde parou).
  */
 export async function fetchGameStats(gameIds) {
-    if (state.running) return;
-    cancelled = false;
+    if (current) return;
+    const controller = new AbortController();
+    let stats = null, queue = [], next = 0, done = 0, failures = 0, lastProgress = 0, lastStats = Date.now();
+
+    /** Encerra esta busca: `error` undefined = chegou ao fim; null = Parar. */
+    const run = {
+        stop(error) {
+            if (current !== run) return;
+            current = null;
+            controller.abort();
+            setState({
+                ...(stats && { stats }),
+                running: false, done, total: queue.length, error: error ?? null,
+                halts: state.halts + (error === undefined ? 0 : 1),
+            });
+        },
+    };
+    current = run;
     setState({ running: true, done: 0, total: 0, error: null });
     await loadStats();
+    if (current !== run) return;
 
-    const stats = new Map(state.stats);
+    stats = new Map(state.stats);
     const age = (id) => stats.get(id)?.syncedAt ?? 0;
-    const queue = [...gameIds].sort((a, b) => age(a) - age(b));
-
-    let next = 0, done = 0, failures = 0, error = null, lastProgress = 0, lastStats = Date.now();
+    queue = [...gameIds].sort((a, b) => age(a) - age(b));
     const publish = () => {
         const now = Date.now();
         if (now - lastProgress < PROGRESS_MS) return;
@@ -86,27 +116,29 @@ export async function fetchGameStats(gameIds) {
     publish();
 
     const worker = async () => {
-        while (next < queue.length && !cancelled && !error) {
+        while (next < queue.length && current === run) {
             const id = queue[next++];
             try {
-                const gameStats = { ...(await getGameProgression(id)), syncedAt: Date.now() };
+                const gameStats = { ...(await getGameProgression(id, { signal: controller.signal })), syncedAt: Date.now() };
+                if (current !== run) return;
                 await saveRaGameStats(id, gameStats);
                 stats.set(id, gameStats);
                 failures = 0;
                 done++;
-                publish();
+                if (current === run) publish();
             } catch (err) {
+                if (current !== run) return; // cancelada
                 console.warn("[gameStats] falhou", id, err?.message);
                 failures++;
-                if (err?.status === 401) error = "key";
-                else if (err?.status === 0 || failures >= MAX_FAILURES) error ??= "connection";
+                if (err?.status === 401) run.stop("key");
+                else if (err?.status === 0 || failures >= MAX_FAILURES) run.stop("connection");
             }
         }
     };
     await Promise.all(Array.from({ length: WORKERS }, worker));
 
     // um jogo novo que falhou fica sem dados e é buscado na próxima entrada
-    setState({ stats, running: false, done, total: queue.length, error });
+    run.stop();
 }
 
 /** Estado das estatísticas (lê o banco na primeira vez). */
@@ -117,18 +149,24 @@ export function useGameStats() {
 
 /**
  * Busca sozinho os jogos de `gameIds` que ainda não têm dados salvos, ao
- * entrar na tela e quando aparecem jogos novos na lista. Cada jogo é tentado
- * uma vez por visita: parar a busca ou ficar sem internet não a reinicia até
- * a próxima entrada.
+ * entrar na tela e quando aparecem jogos novos na lista. Se uma busca for
+ * parada ou falhar durante a visita, nada recomeça até a próxima entrada; um
+ * jogo que falhou sozinho também só é tentado de novo na próxima.
  */
 export function useFetchMissingStats(gameIds) {
-    const { stats, loaded, running } = useGameStats();
+    const { stats, loaded, running, halts } = useGameStats();
     const tried = useRef(new Set());
+    const haltsOnEntry = useRef(null);
     useEffect(() => {
-        if (!loaded || running) return;
+        if (haltsOnEntry.current === null) {
+            haltsOnEntry.current = state.halts;
+            // aviso de erro de uma visita anterior
+            if (!state.running && state.error) setState({ error: null });
+        }
+        if (!loaded || running || halts !== haltsOnEntry.current) return;
         const missing = gameIds.filter(id => !stats.has(id) && !tried.current.has(id));
         if (missing.length === 0) return;
         missing.forEach(id => tried.current.add(id));
         fetchGameStats(missing);
-    }, [gameIds, stats, loaded, running]);
+    }, [gameIds, stats, loaded, running, halts]);
 }

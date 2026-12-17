@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getApiKey, loadApiKeys } from "@/src/config/apiKeyStore";
+import { stopGameStats } from "@/src/platforms/ra/gameStats";
 
 const ACCOUNTS_KEY = "@accounts";
 const SAVED_ACCOUNTS_KEY = "@saved_accounts";
@@ -106,7 +107,10 @@ export function AuthProvider({ children }) {
 
     /** Desconecta a conta de uma plataforma (a key é tratada por quem chama). */
     const disconnect = useCallback(
-        (platform) => writeAccounts({ ...accountsRef.current, [platform]: null }),
+        (platform) => {
+            if (platform === "ra") stopGameStats(); // busca em segundo plano usa a key da conta
+            return writeAccounts({ ...accountsRef.current, [platform]: null });
+        },
         [writeAccounts]
     );
 

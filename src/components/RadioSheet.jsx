@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
-import { Animated, BackHandler, StyleSheet, Text, View } from "react-native";
+import { Animated, BackHandler, Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/src/components/ui";
@@ -8,12 +8,13 @@ import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { setOverlayOpen } from "@/src/utils/overlayBar";
 
-const HIDDEN_OFFSET = 420; // deslocamento do painel fechado (fora da tela)
+const HIDDEN_OFFSET = Dimensions.get("window").height; // deslocamento do painel fechado (fora da tela)
 
 /**
  * Painel inferior de escolha única (redesign): título, botão fechar e uma
  * opção por linha com marcador de rádio e contagem opcional. Escolher uma
- * opção aplica e fecha. O botão voltar do Android fecha o painel.
+ * opção aplica e fecha. O botão voltar do Android fecha o painel. A lista
+ * rola quando não cabe na tela.
  * Props: visible, onClose, title, options [{label,value}], selected, onSelect, counts.
  *
  * Segunda escolha opcional (ex.: a direção de uma ordenação): `secondary` =
@@ -86,7 +87,7 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
                 </View>
 
                 {optionsTitle ? <AppText variant="label">{optionsTitle}</AppText> : null}
-                <View accessibilityRole="radiogroup">
+                <ScrollView style={styles.options} accessibilityRole="radiogroup">
                     {options.map((opt) => {
                         const on = selected === opt.value;
                         return (
@@ -99,7 +100,7 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
                                 }}
                                 accessibilityRole="radio"
                                 accessibilityState={{ checked: on }}
-                                style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
+                                style={({ pressed }) => [styles.row, options.length > 8 && styles.rowCompact, { opacity: pressed ? 0.7 : 1 }]}
                             >
                                 <View style={[styles.radio, { borderColor: on ? COLORS.accent : COLORS.border }]}>
                                     {on && <View style={styles.radioDot} />}
@@ -115,7 +116,7 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
                             </Pressable>
                         );
                     })}
-                </View>
+                </ScrollView>
 
                 {secondary && (
                     <View style={{ gap: 10 }}>
@@ -148,7 +149,9 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
 
 const styles = StyleSheet.create({
     backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(3, 6, 10, 0.72)", zIndex: 100 },
+    options: { flexGrow: 0, flexShrink: 1 },
     sheet: {
+        maxHeight: "92%",
         position: "absolute",
         left: 0,
         right: 0,
@@ -175,6 +178,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12 },
+    rowCompact: { minHeight: 44 }, // listas longas: cabem sem rolar
     radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
     radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.accent },
     label: { flex: 1, fontFamily: FONTS.body, fontSize: 16, color: COLORS.text },

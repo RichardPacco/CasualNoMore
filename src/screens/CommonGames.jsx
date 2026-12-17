@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useContext, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { getStoreAssets } from "@/src/api/steam";
 import { AppText, ProgressBar, TextField } from "@/src/components/ui";
@@ -10,6 +10,7 @@ import { getGamesProgress, loadFriend } from "@/src/database/db";
 import { useImageCdnFallback } from "@/src/hooks/useImageCdnFallback";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { openLink } from "@/src/utils/openLink";
 import { capsuleUri, imageCandidates } from "@/src/utils/cdn";
 import { personaStatus } from "@/src/utils/personaStatus";
 
@@ -134,8 +135,7 @@ export default function CommonGames({ route, navigation }) {
 
                 {/* avatar e nome abrem o perfil da pessoa na Steam */}
                 <Pressable
-                    onPress={() => friend?.profile?.profileurl && Linking.openURL(friend.profile.profileurl)
-                        .catch(err => console.error("Failed to open URL:", err))}
+                    onPress={() => openLink(friend?.profile?.profileurl)}
                     disabled={!friend?.profile?.profileurl}
                     accessibilityRole="link"
                     accessibilityLabel={`${friendName}, ${tr("viewSteamProfile")}`}

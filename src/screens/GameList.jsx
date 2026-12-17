@@ -11,7 +11,7 @@ import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
-import * as WebBrowser from "expo-web-browser";
+import { openLink } from "@/src/utils/openLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -586,8 +586,7 @@ export default function GameList({ navigation }) {
                                 />
                                 {/* ajuda: privacidade do perfil (Steam) ou o site do RA */}
                                 <Pressable
-                                    onPress={() => WebBrowser.openBrowserAsync(active === "ra" ? RA_SITE_URL : STEAM_PRIVACY_URL)
-                                        .catch(err => console.error("Failed to open browser:", err))}
+                                    onPress={() => openLink(active === "ra" ? RA_SITE_URL : STEAM_PRIVACY_URL)}
                                     accessibilityRole="link"
                                     style={styles.helpLink}
                                 >

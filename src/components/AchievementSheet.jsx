@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import * as WebBrowser from "expo-web-browser";
+import { openLink } from "@/src/utils/openLink";
 import { useRef, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
@@ -12,11 +12,6 @@ import { COLORS, FONTS } from "@/src/theme/colors";
 import { achievementIconUri } from "@/src/utils/cdn";
 import { formatDate } from "@/src/utils/formatDate";
 import { formatPercent } from "@/src/utils/formatPercent";
-
-/** Abre uma URL no navegador do app, registrando falhas no console. */
-function openInBrowser(url) {
-    WebBrowser.openBrowserAsync(url).catch(err => console.error("Failed to open browser:", url, err));
-}
 
 /**
  * Painel de uma conquista (redesign, prancheta 08): ícone grande com a cor da
@@ -149,7 +144,7 @@ export default function AchievementSheet({ achievement, game, onClose }) {
                                 key={link.key}
                                 onPress={() => {
                                     sheetRef.current?.close();
-                                    openInBrowser(link.url);
+                                    openLink(link.url);
                                 }}
                                 accessibilityRole="link"
                                 style={({ pressed }) => [styles.link, { opacity: pressed ? 0.8 : 1 }]}

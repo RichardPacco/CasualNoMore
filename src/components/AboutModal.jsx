@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
-import * as WebBrowser from "expo-web-browser";
+import { openLink } from "@/src/utils/openLink";
 import { Image, StyleSheet, View } from "react-native";
 import { AppText, Button, Dialog } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
@@ -44,7 +44,7 @@ export default function AboutModal({ visible, onClose }) {
                 <Button
                     label={t("aboutGitHub")}
                     variant="secondary"
-                    onPress={() => WebBrowser.openBrowserAsync(GITHUB_URL).catch(err => console.error("Failed to open browser:", err))}
+                    onPress={() => { onClose(); openLink(GITHUB_URL); }}
                     icon={<Ionicons name="logo-github" size={18} color={COLORS.text} />}
                     accessibilityRole="link"
                     style={{ flex: 1 }}

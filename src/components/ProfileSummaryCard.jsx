@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { raMedia, raUserPic, raUserUrl } from "@/src/api/retroachievements";
 import { AppText, Button } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { openLink } from "@/src/utils/openLink";
 import { personaStatus } from "@/src/utils/personaStatus";
 
 const STEAM = COLORS.accent;
@@ -28,10 +29,6 @@ function topPercent(rank, totalRanked, language) {
     });
 }
 
-/** Abre um link externo, registrando falhas no console. */
-function openUrl(url) {
-    if (url) Linking.openURL(url).catch(err => console.error("Failed to open URL:", url, err));
-}
 
 /**
  * Card único do Perfil para Steam e RetroAchievements: avatar,
@@ -127,7 +124,7 @@ export default function ProfileSummaryCard({ steam, ra, onUpdateRaKey }) {
                                     color={RA}
                                     label={raPill}
                                     a11y={tr("viewOnRa")}
-                                    onPress={() => openUrl(raUserUrl(ra.account.user))}
+                                    onPress={() => openLink(raUserUrl(ra.account.user))}
                                 />
                             )
                         ) : (
@@ -136,7 +133,7 @@ export default function ProfileSummaryCard({ steam, ra, onUpdateRaKey }) {
                                     color={steamStatus.color}
                                     label={steamStatus.text}
                                     a11y={tr("viewSteamProfile")}
-                                    onPress={() => openUrl(steam.profile?.profileurl)}
+                                    onPress={() => openLink(steam.profile?.profileurl)}
                                 />
                             )
                         )}

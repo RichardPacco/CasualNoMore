@@ -231,6 +231,17 @@ export default function Profile() {
                                 thumbColor={COLORS.text}
                             />
                         </View>
+                        {/* Links no navegador interno ou no do celular (Steam: sempre no app dela) */}
+                        <View style={[styles.settingRow, styles.settingDivider]}>
+                            <Text style={styles.settingLabel}>{tr("inAppBrowser")}</Text>
+                            <Switch
+                                value={!!settings.inAppBrowser}
+                                onValueChange={v => updateSettings({ inAppBrowser: v })}
+                                accessibilityLabel={tr("inAppBrowser")}
+                                trackColor={{ false: COLORS.border, true: COLORS.accent }}
+                                thumbColor={COLORS.text}
+                            />
+                        </View>
                         {/* Conectar a plataforma que falta */}
                         {platformRows.filter(([id]) => !accounts[id]).map(([id, name]) => (
                             <Pressable

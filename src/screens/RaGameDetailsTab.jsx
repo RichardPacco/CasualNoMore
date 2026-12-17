@@ -1,14 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { raForumUrl, raGameUrl } from "@/src/api/retroachievements";
 import { Button } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { openLink } from "@/src/utils/openLink";
 
-/** Abre um link externo, registrando falhas no console. */
-function openUrl(url) {
-    Linking.openURL(url).catch(err => console.error("Failed to open URL:", url, err));
-}
 
 /** Data de lançamento no nível de detalhe que o RA informa (ano, mês ou dia). */
 function releaseText(details) {
@@ -40,7 +37,7 @@ export default function RaGameDetailsTab({ game, details, loading }) {
             <View style={styles.actions}>
                 <Button
                     label={tr("viewOnRa")}
-                    onPress={() => openUrl(raGameUrl(game.gameId))}
+                    onPress={() => openLink(raGameUrl(game.gameId))}
                     icon={<Ionicons name="open-outline" size={18} color={COLORS.onAccent} />}
                     accessibilityRole="link"
                 />
@@ -50,7 +47,7 @@ export default function RaGameDetailsTab({ game, details, loading }) {
                             <Button
                                 label={tr("forum")}
                                 variant="secondary"
-                                onPress={() => openUrl(raForumUrl(details.forumTopicId))}
+                                onPress={() => openLink(raForumUrl(details.forumTopicId))}
                                 icon={<Ionicons name="chatbubbles-outline" size={18} color={COLORS.text} />}
                                 accessibilityRole="link"
                                 style={{ flex: 1 }}
@@ -60,7 +57,7 @@ export default function RaGameDetailsTab({ game, details, loading }) {
                             <Button
                                 label={tr("guide")}
                                 variant="secondary"
-                                onPress={() => openUrl(details.guideUrl)}
+                                onPress={() => openLink(details.guideUrl)}
                                 icon={<Ionicons name="book-outline" size={18} color={COLORS.text} />}
                                 accessibilityRole="link"
                                 style={{ flex: 1 }}
@@ -72,7 +69,7 @@ export default function RaGameDetailsTab({ game, details, loading }) {
                 <Button
                     label={tr("viewOnHltb")}
                     variant="secondary"
-                    onPress={() => openUrl(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)}
+                    onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)}
                     icon={<Ionicons name="time-outline" size={18} color={COLORS.text} />}
                     accessibilityRole="link"
                 />

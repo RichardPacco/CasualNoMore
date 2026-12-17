@@ -13,6 +13,7 @@ import Pressable from "@/src/components/ui/Pressable";
 import { saveApiKey } from "@/src/config/apiKeyStore";
 import { AuthContext } from "@/src/context/AuthContext";
 import { clearDB } from "@/src/database/db";
+import { resetGameStats } from "@/src/platforms/ra/gameStats";
 import { DEFAULT_LANGUAGE, useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
 import { showToast } from "@/src/utils/toast";
@@ -113,6 +114,7 @@ export default function Login() {
     const confirmClearDB = async () => {
         setConfirmVisible(false);
         try {
+            resetGameStats(); // para a busca e esquece o que está na memória
             await clearDB();
             showToast(`${t("loginDbCleared")} ${t("loginDbClearedDesc")}`, "success");
         } catch (err) {

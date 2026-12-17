@@ -316,3 +316,47 @@ export async function saveRaFriendGames(ulid, friendUlid, games) {
         console.error("[raDb] saveRaFriendGames failed", err);
     }
 }
+
+// ---------- estatísticas dos jogos (valem para qualquer conta) ----------
+
+const STATS_TABLE = "ra_game_stats";
+const STATS_COLUMNS_SQL = `
+    gameId INTEGER PRIMARY KEY NOT NULL,
+    masterySeconds INTEGER,
+    masterySamples INTEGER DEFAULT 0,
+    beatSeconds INTEGER,
+    beatSamples INTEGER DEFAULT 0,
+    players INTEGER DEFAULT 0,
+    retroPoints INTEGER DEFAULT 0,
+    missable INTEGER DEFAULT 0,
+    rarestPercent REAL,
+    syncedAt INTEGER
+`;
+const STATS_COLUMNS = [
+    "gameId", "masterySeconds", "masterySamples", "beatSeconds", "beatSamples",
+    "players", "retroPoints", "missable", "rarestPercent", "syncedAt",
+];
+
+/** Estatísticas salvas: Map gameId -> campos de getGameProgression + syncedAt. */
+export async function getRaGameStats() {
+    try {
+        await ensureCustomTable(STATS_TABLE, STATS_COLUMNS_SQL);
+        const db = await openDB();
+        const rows = await db.getAllAsync(`SELECT * FROM ${STATS_TABLE}`);
+        return new Map(rows.map(({ gameId, ...stats }) => [gameId, stats]));
+    } catch (err) {
+        console.error("[raDb] getRaGameStats failed", err);
+        return new Map();
+    }
+}
+
+/** Grava as estatísticas de um jogo. */
+export async function saveRaGameStats(gameId, stats) {
+    await ensureCustomTable(STATS_TABLE, STATS_COLUMNS_SQL);
+    const db = await openDB();
+    const row = { ...stats, gameId };
+    await db.runAsync(
+        `INSERT OR REPLACE INTO ${STATS_TABLE} (${STATS_COLUMNS.join(", ")}) VALUES (${STATS_COLUMNS.map(() => "?").join(", ")})`,
+        STATS_COLUMNS.map(c => row[c] ?? null)
+    );
+}

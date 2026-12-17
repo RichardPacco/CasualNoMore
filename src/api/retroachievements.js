@@ -24,6 +24,9 @@ export const RA_SETTINGS_URL = `${SITE_BASE}/settings`;
 
 const MAX_CONCURRENT = 3;
 const MAX_RETRIES = 3;
+// Tempo limite de cada tentativa. O fetch do React Native não tem nenhum: sem
+// isto, uma resposta que nunca chega prenderia uma vaga da fila para sempre
+const TIMEOUT_MS = 30000;
 // Tamanho máximo de página dos endpoints paginados (c)
 const PAGE_SIZE = 500;
 
@@ -56,7 +59,38 @@ function release() {
     else active--;
 }
 
-const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+/** Espera `ms` (ou menos, se `signal` for cancelado antes). */
+const sleep = (ms, signal) => new Promise(resolve => {
+    const timer = setTimeout(done, ms);
+    function done() {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", done);
+        resolve();
+    }
+    if (signal?.aborted) done();
+    else signal?.addEventListener("abort", done);
+});
+
+/** fetch + JSON com tempo limite e cancelamento. `json` undefined = corpo inválido. */
+async function fetchJson(url, signal) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const timer = setTimeout(abort, TIMEOUT_MS);
+    signal?.addEventListener("abort", abort);
+    try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) return { res };
+        try {
+            return { res, json: await res.json() };
+        } catch (err) {
+            if (controller.signal.aborted) throw err; // tempo esgotado no meio do corpo
+            return { res };
+        }
+    } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", abort);
+    }
+}
 
 /** Espera antes da nova tentativa: Retry-After do servidor ou 1 s, 2 s, 4 s. */
 function retryDelay(res, attempt) {
@@ -68,9 +102,10 @@ function retryDelay(res, attempt) {
 /**
  * Chama `API_<endpoint>.php` com os parâmetros dados e devolve o JSON.
  * `key` opcional: usa essa key no lugar da salva (validação no login, antes
- * de salvar). Lança RaApiError.
+ * de salvar). `signal` opcional (AbortSignal) cancela a chamada e as novas
+ * tentativas. Lança RaApiError.
  */
-export async function raFetch(endpoint, params = {}, { key } = {}) {
+export async function raFetch(endpoint, params = {}, { key, signal } = {}) {
     const apiKey = key ?? getApiKey("ra");
     if (!apiKey) throw new RaApiError("API key do RetroAchievements não configurada", 401);
 
@@ -84,19 +119,21 @@ export async function raFetch(endpoint, params = {}, { key } = {}) {
     await acquire();
     try {
         for (let attempt = 0; ; attempt++) {
-            let res;
+            if (signal?.aborted) throw new RaApiError(`${endpoint}: cancelado`, 0);
+            let res, json;
             try {
-                res = await fetch(url);
+                ({ res, json } = await fetchJson(url, signal));
             } catch {
+                if (signal?.aborted) continue;
                 if (attempt < MAX_RETRIES) {
-                    await sleep(retryDelay(null, attempt));
+                    await sleep(retryDelay(null, attempt), signal);
                     continue;
                 }
                 throw new RaApiError(`${endpoint}: sem conexão`, 0);
             }
 
             if ((res.status === 429 || res.status >= 500) && attempt < MAX_RETRIES) {
-                await sleep(retryDelay(res, attempt));
+                await sleep(retryDelay(res, attempt), signal);
                 continue;
             }
             if (res.status === 401 || res.status === 403) {
@@ -104,11 +141,8 @@ export async function raFetch(endpoint, params = {}, { key } = {}) {
             }
             if (!res.ok) throw new RaApiError(`${endpoint}: HTTP ${res.status}`, res.status);
 
-            try {
-                return await res.json();
-            } catch {
-                throw new RaApiError(`${endpoint}: resposta inválida`, res.status);
-            }
+            if (json === undefined) throw new RaApiError(`${endpoint}: resposta inválida`, res.status);
+            return json;
         }
     } finally {
         release();
@@ -178,6 +212,49 @@ export function getUserAwards(u) {
  */
 export function getUserWantToPlayList(u) {
     return fetchAllPages("GetUserWantToPlayList", { u });
+}
+
+/**
+ * Estatísticas de um jogo entre todos os jogadores (uma requisição):
+ * - masterySeconds / masterySamples: tempo mediano até a mastery e quantos
+ *   jogadores entraram na mediana (null = ninguém masterizou)
+ * - beatSeconds / beatSamples: o mesmo para zerar em hardcore
+ * - players: jogadores no total
+ * - retroPoints: soma dos RetroPoints das conquistas
+ * - missable: quantas conquistas são perdíveis
+ * - rarestPercent: % dos jogadores com a conquista mais rara (mesma conta da
+ *   raridade no app: todos os desbloqueios ÷ jogadores)
+ * Sem o dado (jogo que não existe, set vazio), o campo é null, para não ser
+ * confundido com zero nas ordenações e filtros.
+ */
+export async function getGameProgression(gameId, { signal } = {}) {
+    let data = null, notFound = false;
+    try {
+        data = await raFetch("GetGameProgression", { i: gameId }, { signal });
+    } catch (err) {
+        if (err?.status !== 404) throw err;
+        notFound = true;
+    }
+    // resposta 200 em outro formato: erro, para não gravar o jogo como vazio
+    if (!notFound && !data?.Achievements) throw new RaApiError("GetGameProgression: resposta inesperada", 200);
+
+    const num = (v) => Number(v) || 0;
+    const median = (seconds, samples) => (num(samples) > 0 && num(seconds) > 0 ? num(seconds) : null);
+
+    const achievements = Object.values(data?.Achievements ?? {});
+    const hasSet = achievements.length > 0;
+    const players = num(data?.NumDistinctPlayers) || null;
+    const rarest = Math.min(...achievements.map(a => num(a.NumAwarded)));
+    return {
+        masterySeconds: median(data?.MedianTimeToMaster, data?.TimesUsedInMasteryMedian),
+        masterySamples: num(data?.TimesUsedInMasteryMedian),
+        beatSeconds: median(data?.MedianTimeToBeatHardcore, data?.TimesUsedInHardcoreBeatMedian),
+        beatSamples: num(data?.TimesUsedInHardcoreBeatMedian),
+        players,
+        retroPoints: achievements.reduce((sum, a) => sum + num(a.TrueRatio), 0) || null,
+        missable: hasSet ? achievements.filter(a => a.Type === "missable").length : null,
+        rarestPercent: players && hasSet ? Math.min(100, (rarest / players) * 100) : null,
+    };
 }
 
 /** Quem o dono da key segue (todas as páginas). */

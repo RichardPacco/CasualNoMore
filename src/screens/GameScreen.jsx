@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useContext, useEffect, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
 import AchievementsTab from './AchievementsTab';
 import GameDetailsTab from './GameDetailsTab';
 import RaGameDetailsTab from './RaGameDetailsTab';
@@ -15,6 +16,7 @@ import { useLanguage } from "@/src/i18n/LanguageContext";
 import { getPlatform } from "@/src/platforms";
 import useRaGame from "@/src/platforms/ra/useRaGame";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { getGameCounts } from "@/src/utils/achievements";
 import { formatDuration, playtimeLine } from "@/src/utils/playtime";
 import { showToast } from "@/src/utils/toast";
@@ -140,8 +142,8 @@ export default function GameScreen({ route, navigation }) {
                 <LinearGradient
                     // no modo compacto o nome fica sobre a capa: escurece bem mais
                     colors={compact
-                        ? ["rgba(10,14,21,0.6)", "rgba(10,14,21,0.75)", COLORS.bg]
-                        : ["rgba(10,14,21,0)", "rgba(10,14,21,0)", COLORS.bg]}
+                        ? [withAlpha(COLORS.bg, 0.6), withAlpha(COLORS.bg, 0.75), COLORS.bg]
+                        : [withAlpha(COLORS.bg, 0), withAlpha(COLORS.bg, 0), COLORS.bg]}
                     locations={compact ? [0, 0.6, 1] : [0, 0.45, 1]}
                     style={StyleSheet.absoluteFill}
                 />
@@ -183,7 +185,7 @@ export default function GameScreen({ route, navigation }) {
             </View>
 
             <Tab.Navigator
-                tabBar={(props) => <SegmentedTabBar {...props} label={tr("gameSections")} />}
+                tabBar={(props) => <GameTabBar {...props} />}
                 screenOptions={{ sceneStyle: { backgroundColor: COLORS.bg } }}
                 screenListeners={({ route: tabRoute }) => ({
                     focus: () => setActiveTab(tabRoute.name),
@@ -202,37 +204,25 @@ export default function GameScreen({ route, navigation }) {
     );
 }
 
-/** Abas do jogo como seletor segmentado (Detalhes | Conquistas). */
-function SegmentedTabBar({ state, descriptors, navigation, label }) {
+/** Abas do jogo (Detalhes | Conquistas), sublinhadas como no resto do app. */
+function GameTabBar({ state, descriptors, navigation }) {
     return (
-        <View style={styles.segmentWrap}>
-            <View style={styles.segment} accessibilityRole="tablist" accessibilityLabel={label}>
-                {state.routes.map((route, index) => {
-                    const focused = state.index === index;
-                    const title = descriptors[route.key].options.title ?? route.name;
-                    return (
-                        <Pressable
-                            key={route.key}
-                            onPress={() => {
-                                const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-                                if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
-                            }}
-                            accessibilityRole="tab"
-                            accessibilityState={{ selected: focused }}
-                            style={[styles.segmentItem, focused && styles.segmentItemOn]}
-                        >
-                            <Text style={[styles.segmentLabel, focused ? styles.segmentLabelOn : styles.segmentLabelOff]}>
-                                {title}
-                            </Text>
-                        </Pressable>
-                    );
-                })}
-            </View>
+        <View style={styles.tabsWrap}>
+            <UnderlineTabs
+                stretch
+                tabs={state.routes.map(route => ({ key: route.key, label: descriptors[route.key].options.title ?? route.name }))}
+                value={state.routes[state.index].key}
+                onChange={(key) => {
+                    const route = state.routes.find(r => r.key === key);
+                    const event = navigation.emit({ type: "tabPress", target: key, canPreventDefault: true });
+                    if (!event.defaultPrevented) navigation.navigate(route.name);
+                }}
+            />
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     hero: { height: 200, backgroundColor: COLORS.surface2, justifyContent: "space-between" },
     heroCompact: { height: 120 },
@@ -241,7 +231,8 @@ const styles = StyleSheet.create({
     compactTitle: {
         flex: 1,
         fontSize: 20,
-        textShadowColor: "rgba(0, 0, 0, 0.8)",
+        // sombra da cor do fundo: escura no tema escuro, clara no claro
+        textShadowColor: withAlpha(COLORS.bg, 0.85),
         textShadowOffset: { width: 0, height: 1 },
         textShadowRadius: 6,
     },
@@ -251,7 +242,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: "rgba(10, 14, 21, 0.6)",
+        backgroundColor: withAlpha(COLORS.bg, 0.6),
         alignItems: "center",
         justifyContent: "center",
     },
@@ -261,18 +252,12 @@ const styles = StyleSheet.create({
     heroIcon: { width: 56, height: 56, borderRadius: 12, borderWidth: 2, borderColor: COLORS.bg, backgroundColor: COLORS.surface2 },
     heroTitle: {
         fontSize: 28,
-        textShadowColor: "rgba(0, 0, 0, 0.7)",
+        textShadowColor: withAlpha(COLORS.bg, 0.8),
         textShadowOffset: { width: 0, height: 1 },
         textShadowRadius: 6,
     },
     heroMeta: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textSoft },
-    segmentWrap: { paddingHorizontal: 20, paddingTop: 14, backgroundColor: COLORS.bg },
-    segment: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 14, backgroundColor: COLORS.surface },
-    segmentItem: { flex: 1, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-    segmentItemOn: { backgroundColor: COLORS.border },
-    segmentLabel: { fontSize: 14 },
-    segmentLabelOn: { fontFamily: FONTS.bodySemibold, color: COLORS.text },
-    segmentLabelOff: { fontFamily: FONTS.bodyMedium, color: COLORS.textSoft },
+    tabsWrap: { paddingHorizontal: 20, paddingTop: 6, backgroundColor: COLORS.bg },
     fallbackTop: { padding: 16 },
     fallbackBody: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },
-});
+}));

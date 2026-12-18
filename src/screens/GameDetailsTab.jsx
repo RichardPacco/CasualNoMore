@@ -1,25 +1,24 @@
-import { Ionicons } from "@expo/vector-icons";
 import { getGameStoreDetails } from "@/src/api/steam";
-import { AppText, Button } from "@/src/components/ui";
+import { DetailSection, InfoRow, LinkRow } from "@/src/components/DetailRows";
 import { AuthContext } from "@/src/context/AuthContext";
 import { getGame, parseJson, updateGameDetails } from "@/src/database/db";
 import { getLanguageStore } from "@/src/i18n/langStore";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { openLink } from "@/src/utils/openLink";
 import { useContext, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import RenderHTML, { defaultSystemFonts } from 'react-native-render-html';
 
 // Fontes do app liberadas para o HTML da descrição da loja
 const HTML_FONTS = [...defaultSystemFonts, FONTS.body, FONTS.bodySemibold];
 const HTML_IGNORED_TAGS = ["video", "iframe", "source", "picture", "object", "embed", "noscript", "style", "script", "track"];
 
-
 /**
- * Aba Detalhes do jogo (redesign, prancheta 06): gênero, lançamento e
- * Metacritic em blocos, descrição da loja com "Ler mais", e botões para a
- * loja, os guias e as discussões da comunidade Steam.
+ * Aba Detalhes do jogo da Steam, em seções com linhas (padrão das listas):
+ * links primeiro (loja, guias, discussões, HowLongToBeat), depois
+ * informações (gênero, lançamento, Metacritic) e a descrição da loja com "Ler mais".
  */
 export default function GameDetailsTab({ game }) {
     const { steamId } = useContext(AuthContext);
@@ -90,106 +89,55 @@ export default function GameDetailsTab({ game }) {
 
     return (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-            {/* Botões no topo: loja, guias, discussões e HowLongToBeat */}
-            <View style={styles.actions}>
-                <Button
-                    label={tr("viewInSteamStore")}
-                    onPress={() => openLink(`https://store.steampowered.com/app/${appid}`)}
-                    icon={<Ionicons name="open-outline" size={18} color={COLORS.onAccent} />}
-                    accessibilityRole="link"
-                />
-                <View style={styles.actionsRow}>
-                    <Button
-                        label={tr("guidesShort")}
-                        variant="secondary"
-                        onPress={() => openLink(`https://steamcommunity.com/app/${appid}/guides/`)}
-                        icon={<Ionicons name="book-outline" size={18} color={COLORS.text} />}
-                        accessibilityRole="link"
-                        accessibilityLabel={tr("communityGuides")}
-                        style={{ flex: 1 }}
-                    />
-                    <Button
-                        label={tr("discussionsShort")}
-                        variant="secondary"
-                        onPress={() => openLink(`https://steamcommunity.com/app/${appid}/discussions/`)}
-                        icon={<Ionicons name="chatbubbles-outline" size={18} color={COLORS.text} />}
-                        accessibilityRole="link"
-                        accessibilityLabel={tr("steamDiscussions")}
-                        style={{ flex: 1 }}
-                    />
-                </View>
+
+            <DetailSection title={tr("gameLinks")}>
+                <LinkRow icon="storefront-outline" label={tr("viewInSteamStore")} onPress={() => openLink(`https://store.steampowered.com/app/${appid}`)} />
+                <LinkRow icon="book-outline" label={tr("communityGuides")} onPress={() => openLink(`https://steamcommunity.com/app/${appid}/guides/`)} />
+                <LinkRow icon="chatbubbles-outline" label={tr("steamDiscussions")} onPress={() => openLink(`https://steamcommunity.com/app/${appid}/discussions/`)} />
                 {/* HowLongToBeat não tem API oficial nem liga o appid da Steam ao
                     id dele: abre a busca do site pelo nome do jogo */}
-                <Button
-                    label={tr("viewOnHltb")}
-                    variant="secondary"
-                    onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)}
-                    icon={<Ionicons name="time-outline" size={18} color={COLORS.text} />}
-                    accessibilityRole="link"
-                />
-            </View>
+                <LinkRow icon="time-outline" label={tr("viewOnHltb")} onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)} />
+            </DetailSection>
 
-            <View style={styles.stats}>
-                <StatTile label={tr("genre")} value={genre} />
-                <StatTile label={tr("release")} value={releaseDate} />
-                <StatTile label="Metacritic" value={metacritic != null ? String(metacritic) : null} />
-            </View>
+            <DetailSection title={tr("gameInfo")}>
+                <InfoRow label={tr("genre")} value={genre} />
+                <InfoRow label={tr("release")} value={releaseDate} />
+                <InfoRow label="Metacritic" value={metacritic != null ? String(metacritic) : null} />
+            </DetailSection>
 
             {(gameDetail?.short_description || gameDetail?.detailed_description) && (
-                <View style={styles.card}>
-                    <AppText variant="label">{tr("aboutGame")}</AppText>
-                    <RenderHTML
-                        contentWidth={width - 72}
-                        source={{ html: description || gameDetail.short_description || "" }}
-                        systemFonts={HTML_FONTS}
-                        baseStyle={styles.html}
-                        tagsStyles={{ a: { color: COLORS.accent }, strong: { fontFamily: FONTS.bodySemibold } }}
-                        ignoredDomTags={HTML_IGNORED_TAGS}
-                    />
-                    {gameDetail.detailed_description && (
-                        <Pressable
-                            onPress={() => setShowFull(v => !v)}
-                            accessibilityRole="button"
-                            style={styles.readMore}
-                        >
-                            <Text style={styles.readMoreText}>{showFull ? tr("readLess") : tr("readMore")}</Text>
-                        </Pressable>
-                    )}
-                </View>
+                <DetailSection title={tr("aboutGame")}>
+                    <View style={styles.about}>
+                        <RenderHTML
+                            contentWidth={width - 40}
+                            source={{ html: description || gameDetail.short_description || "" }}
+                            systemFonts={HTML_FONTS}
+                            baseStyle={styles.html}
+                            tagsStyles={{ a: { color: COLORS.accent }, strong: { fontFamily: FONTS.bodySemibold } }}
+                            ignoredDomTags={HTML_IGNORED_TAGS}
+                        />
+                        {gameDetail.detailed_description && (
+                            <Pressable
+                                onPress={() => setShowFull(v => !v)}
+                                accessibilityRole="button"
+                                style={styles.readMore}
+                            >
+                                <Text style={styles.readMoreText}>{showFull ? tr("readLess") : tr("readMore")}</Text>
+                            </Pressable>
+                        )}
+                    </View>
+                </DetailSection>
             )}
         </ScrollView>
     );
 }
 
-/** Bloco pequeno de informação (rótulo em caixa alta + valor). */
-function StatTile({ label, value }) {
-    return (
-        <View style={styles.tile}>
-            <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
-            <Text style={styles.tileValue} numberOfLines={2}>{value || "—"}</Text>
-        </View>
-    );
-}
-
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     scroll: { flex: 1, backgroundColor: COLORS.bg },
     // espaço no fim para o conteúdo não ficar atrás da tab bar flutuante
-    content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 110, gap: 12 },
-    stats: { flexDirection: "row", gap: 8 },
-    tile: { flex: 1, padding: 12, borderRadius: 16, backgroundColor: COLORS.surface, gap: 4 },
-    tileLabel: {
-        fontFamily: FONTS.bodySemibold,
-        fontSize: 11,
-        letterSpacing: 1,
-        textTransform: "uppercase",
-        color: COLORS.textMuted,
-    },
-    tileValue: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.text },
-    card: { padding: 16, borderRadius: 20, backgroundColor: COLORS.surface, gap: 10 },
+    content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 110, gap: 24 },
+    about: { paddingTop: 8 },
     html: { fontFamily: FONTS.body, fontSize: 15, lineHeight: 23, color: COLORS.textSoft },
     readMore: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
     readMoreText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.accent },
-    // botões no topo; um pouco de espaço extra antes dos blocos de informação
-    actions: { gap: 10, marginBottom: 4 },
-    actionsRow: { flexDirection: "row", gap: 10 },
-});
+}));

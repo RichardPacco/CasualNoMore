@@ -1,6 +1,7 @@
-import { StyleSheet, Text } from "react-native";
+import { Text } from "react-native";
 import Pressable from "./Pressable";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Chip de filtro em formato pílula (34 px, área de toque estendida a 44 px).
@@ -27,7 +28,7 @@ export default function Chip({ label, count, selected = false, onPress, style, .
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     base: {
         height: 34,
         paddingHorizontal: 14,
@@ -41,4 +42,4 @@ const styles = StyleSheet.create({
     label: { fontSize: 13 },
     labelSelected: { fontFamily: FONTS.bodySemibold, color: COLORS.onAccent },
     labelIdle: { fontFamily: FONTS.bodyMedium, color: COLORS.textSoft },
-});
+}));

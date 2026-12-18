@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { ProgressBar } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { fetchGameStats, stopGameStats, useGameStats } from "@/src/platforms/ra/gameStats";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Faixa dos tempos de mastery (e das outras estatísticas, que vêm juntas) da
@@ -52,7 +53,7 @@ export default function GameStatsBar({ gameIds, onlyWhenNeeded = false }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     box: {
         padding: 12,
         gap: 10,
@@ -76,4 +77,4 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     buttonText: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.gold },
-});
+}));

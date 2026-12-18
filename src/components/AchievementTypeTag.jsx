@@ -3,11 +3,11 @@ import { StyleSheet, Text, View } from "react-native";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 
-// Tipo da conquista no RA -> [ícone, cor, chave de tradução]
+// Tipo da conquista no RA -> [ícone, cor (chave de COLORS: muda com o esquema), chave de tradução]
 const TYPES = {
-    progression: ["flag-outline", COLORS.accent, "typeProgression"],
-    win_condition: ["trophy-outline", COLORS.gold, "typeWin"],
-    missable: ["alert-circle-outline", COLORS.danger, "typeMissable"],
+    progression: ["flag-outline", "accent", "typeProgression"],
+    win_condition: ["trophy-outline", "gold", "typeWin"],
+    missable: ["alert-circle-outline", "danger", "typeMissable"],
 };
 
 /**
@@ -19,7 +19,8 @@ export default function AchievementTypeTag({ type }) {
     const { t: tr } = useLanguage();
     const def = TYPES[type];
     if (!def) return null;
-    const [icon, color, label] = def;
+    const [icon, colorKey, label] = def;
+    const color = COLORS[colorKey];
 
     return (
         <View style={[styles.tag, { backgroundColor: `${color}1F` }]} accessible accessibilityLabel={tr(label)}>

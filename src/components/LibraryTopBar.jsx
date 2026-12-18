@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import Animated, { FadeInDown, FadeOutUp, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Topo das listas de jogos (biblioteca e "Quero jogar"): a plataforma como
@@ -94,30 +96,17 @@ export default function LibraryTopBar({ title, onTitlePress, nextTitle, refresh,
             </View>
 
             {tabs && (
-                <View style={styles.tabs} accessibilityRole="tablist">
-                    {tabs.map(({ key, label, count }) => {
-                        const on = key === tab;
-                        return (
-                            <Pressable
-                                key={key}
-                                onPress={() => !on && onTab(key)}
-                                accessibilityRole="tab"
-                                accessibilityState={{ selected: on }}
-                                accessibilityLabel={`${label}, ${tr("raGamesCount", { count })}`}
-                                style={[styles.tab, on && styles.tabOn]}
-                            >
-                                <Text style={[styles.tabLabel, on && styles.tabLabelOn]}>{label}</Text>
-                                <Text style={styles.tabCount}>{count.toLocaleString()}</Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
+                <UnderlineTabs
+                    tabs={tabs.map(t => ({ ...t, accessibilityLabel: `${t.label}, ${tr("raGamesCount", { count: t.count })}` }))}
+                    value={tab}
+                    onChange={onTab}
+                />
             )}
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     row: { flexDirection: "row", alignItems: "center", gap: 8 },
     titleButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
     swap: {
@@ -149,18 +138,4 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: COLORS.surface,
     },
-    tabs: { flexDirection: "row", gap: 24, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-    tab: {
-        height: 44,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginBottom: -1,
-        borderBottomWidth: 2,
-        borderBottomColor: "transparent",
-    },
-    tabOn: { borderBottomColor: COLORS.accent },
-    tabLabel: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.textMuted },
-    tabLabelOn: { color: COLORS.text },
-    tabCount: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
-});
+}));

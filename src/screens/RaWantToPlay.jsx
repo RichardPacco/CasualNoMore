@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TabActions } from "@react-navigation/native";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getUserWantToPlayList, raMedia } from "@/src/api/retroachievements";
 import AwardMedal from "@/src/components/AwardMedal";
 import DetailsChevron from "@/src/components/DetailsChevron";
@@ -27,11 +27,16 @@ import { consoleIcon } from "@/src/platforms/ra/consoleIcons";
 import { useFetchMissingStats, useGameStatsMap } from "@/src/platforms/ra/gameStats";
 import { shortConsole, splitRaTitle } from "@/src/platforms/ra/title";
 import { detailCells, sortMetric } from "@/src/platforms/ra/wantToPlayMetric";
-import { sortEntries, SORTS, TIME_RANGES, timeRangeOf } from "@/src/platforms/ra/wantToPlaySort";
+import { inTimeRange, isAnyTime, MASTERY_STOPS, sortEntries, SORTS, timeRangeLabel } from "@/src/platforms/ra/wantToPlaySort";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { pointsPerHour, retroRatio } from "@/src/utils/gameStatsFormat";
 import { compareText } from "@/src/utils/compareText";
 import { showToast } from "@/src/utils/toast";
+
+// Faixa de tempo de mastery como índices em MASTERY_STOPS; tudo = sem filtro
+const FULL_TIME = [0, MASTERY_STOPS.length - 1];
+const toRange = ([lo, hi]) => ({ min: MASTERY_STOPS[lo], max: MASTERY_STOPS[hi] });
 
 /** Se duas listas simples (do banco ou da API) têm os mesmos dados. */
 const sameData = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -142,7 +147,9 @@ export default function RaWantToPlay({ navigation }) {
     const [consoleFilter, setConsoleFilter] = useState(null);
     const [onlyWithAch, setOnlyWithAch] = useState(true);
     const [noMissable, setNoMissable] = useState(false);
-    const [timeFilter, setTimeFilter] = useState("all");
+    // faixa de tempo de mastery: índices em MASTERY_STOPS (tudo = sem filtro)
+    const [timeIdx, setTimeIdx] = useState(FULL_TIME);
+    const timeRange = useMemo(() => toRange(timeIdx), [timeIdx]);
     const [filterVisible, setFilterVisible] = useState(false);
     const platforms = PLATFORM_ORDER.filter(p => !!accounts[p]);
     // tocar no nome troca para a próxima plataforma (na biblioteca dela)
@@ -297,26 +304,25 @@ export default function RaWantToPlay({ navigation }) {
         return [...byId.values()].sort((a, b) => compareText(a.label, b.label));
     }, [base]);
 
-    /** Quantos jogos há em cada faixa de tempo com o console escolhido. */
-    const countFilters = useCallback((consoleId) => {
-        const counts = { all: 0 };
+    /** Quantos jogos passam pelo console e pela faixa de tempo (o "Ver N jogos"). */
+    const countMatches = useCallback((consoleId, idx) => {
+        const range = toRange(idx);
+        let n = 0;
         for (const e of base) {
             if (consoleId != null && e.consoleId !== consoleId) continue;
-            counts.all++;
-            const range = timeRangeOf(e);
-            if (range) counts[range] = (counts[range] ?? 0) + 1;
+            if (inTimeRange(e, range)) n++;
         }
-        return counts;
+        return n;
     }, [base]);
 
     const shown = useMemo(() => {
         const q = query.trim().toLowerCase();
         const list = base
             .filter(e => consoleFilter == null || e.consoleId === consoleFilter)
-            .filter(e => timeFilter === "all" || timeRangeOf(e) === timeFilter)
+            .filter(e => inTimeRange(e, timeRange))
             .filter(e => !q || e.fullName.toLowerCase().includes(q));
         return sortEntries(list, sort, sortDir);
-    }, [base, consoleFilter, timeFilter, query, sort, sortDir]);
+    }, [base, consoleFilter, timeRange, query, sort, sortDir]);
 
     /** Abre o jogo (criando a linha no banco se nunca foi jogado). */
     const openGame = useCallback(async (entry) => {
@@ -343,23 +349,14 @@ export default function RaWantToPlay({ navigation }) {
         { value: "asc", label: tr("dirAsc"), icon: "arrow-up" },
         { value: "desc", label: tr("dirDesc"), icon: "arrow-down" },
     ], [tr]);
-    const timeOptions = useMemo(() => [
-        { value: "all", label: tr("timeAny") },
-        ...TIME_RANGES.map(({ value, min, max }) => ({
-            value,
-            label: min === 0 ? tr("timeUpTo", { n: max })
-                : max === Infinity ? tr("timeOver", { n: min })
-                    : tr("timeBetween", { min, max }),
-        })),
-    ], [tr]);
     const sortLabel = tr(SORTS[sort].label);
 
     // Filtros ligados, mostrados acima da lista com o X para tirar
     const activeFilters = [
-        timeFilter !== "all" && {
+        !isAnyTime(timeRange) && {
             key: "time",
-            label: `${tr("metricMastery")}: ${timeOptions.find(o => o.value === timeFilter)?.label}`,
-            onClear: () => setTimeFilter("all"),
+            label: `${tr("metricMastery")}: ${timeRangeLabel(timeRange, tr)}`,
+            onClear: () => setTimeIdx(FULL_TIME),
         },
         consoleFilter != null && {
             key: "console",
@@ -460,12 +457,14 @@ export default function RaWantToPlay({ navigation }) {
             <FilterSortSheet
                 visible={filterVisible}
                 onClose={() => setFilterVisible(false)}
-                filterTitle={tr("sortMasteryTime")}
-                filterOptions={timeOptions}
-                counts={countFilters(consoleFilter)}
-                computeCounts={countFilters}
-                filter={timeFilter}
-                defaultFilter="all"
+                range={{
+                    title: tr("sortMasteryTime"),
+                    count: MASTERY_STOPS.length,
+                    value: timeIdx,
+                    label: idx => timeRangeLabel(toRange(idx), tr),
+                    labelOf: i => (MASTERY_STOPS[i] === Infinity ? "∞" : `${MASTERY_STOPS[i]} h`),
+                }}
+                computeTotal={countMatches}
                 consoleOptions={consoleOptions}
                 consoleValue={consoleFilter}
                 toggles={[
@@ -474,14 +473,14 @@ export default function RaWantToPlay({ navigation }) {
                     { key: "hideHacks", label: tr("hideHacks"), value: settings.hideHacks, onChange: v => updateSettings({ hideHacks: v }) },
                     { key: "hideSubsets", label: tr("hideSubsets"), value: settings.hideSubsets, onChange: v => updateSettings({ hideSubsets: v }) },
                 ]}
-                onApply={({ filter, console: c }) => { setTimeFilter(filter); setConsoleFilter(c ?? null); }}
+                onApply={({ console: c, range }) => { setTimeIdx(range ?? FULL_TIME); setConsoleFilter(c ?? null); }}
                 extra={<GameStatsBar gameIds={statsIds} />}
             />
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     header: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
     count: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
@@ -529,4 +528,4 @@ const styles = StyleSheet.create({
     cellValue: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
     cellNote: { fontFamily: FONTS.body, fontSize: 11, color: COLORS.textMuted },
     empty: { alignItems: "center", paddingVertical: 48, gap: 12 },
-});
+}));

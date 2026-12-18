@@ -1,5 +1,6 @@
 import { getPlayerSummary } from "@/src/api/steam";
 import ProfileSummaryCard from "@/src/components/ProfileSummaryCard";
+import ScreenTitle from "@/src/components/ScreenTitle";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import { AppText, Button } from "@/src/components/ui";
 import { AuthContext } from "@/src/context/AuthContext";
@@ -8,9 +9,10 @@ import useRaProfileStats from "@/src/hooks/useRaProfileStats";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { getGameCounts } from "@/src/utils/achievements";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -149,9 +151,7 @@ export default function Profile() {
     if (steamId && !profile) {
         return (
             <View style={styles.screen}>
-                <View style={styles.headerPad}>
-                    <AppText variant="title">{tr("tabProfile")}</AppText>
-                </View>
+                <ScreenTitle>{tr("tabProfile")}</ScreenTitle>
                 <View style={styles.errorBox}>
                     <View style={styles.errorIcon}>
                         <Ionicons name="alert-circle-outline" size={32} color={COLORS.danger} />
@@ -176,9 +176,10 @@ export default function Profile() {
 
     return (
         <View style={styles.screen}>
+            {/* Título fixo, fora da rolagem, como o topo da biblioteca */}
+            <ScreenTitle>{tr("tabProfile")}</ScreenTitle>
             <PullToRefresh refreshing={refreshingProfile} onRefresh={refreshProfile}>
                 <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-                    <AppText variant="title">{tr("tabProfile")}</AppText>
 
                     {/* Um card só para as plataformas conectadas */}
                     <ProfileSummaryCard
@@ -192,21 +193,20 @@ export default function Profile() {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.bg },
     // espaço no fim para o conteúdo não ficar atrás da tab bar flutuante
-    content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 110, gap: 14 },
-    headerPad: { paddingHorizontal: 20, paddingTop: 20 },
+    content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110, gap: 14 },
     errorBox: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, gap: 12, paddingBottom: 80 },
     errorIcon: {
         width: 72,
         height: 72,
         borderRadius: 36,
-        backgroundColor: "rgba(248, 113, 113, 0.12)",
+        backgroundColor: withAlpha(COLORS.danger, 0.12),
         alignItems: "center",
         justifyContent: "center",
     },
     logoutInline: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
     logoutText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.danger },
-});
+}));

@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet } from "react-native";
+
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /** Rolagem (px) a partir da qual o botão aparece. */
 export const SCROLL_TOP_OFFSET = 400;
@@ -26,7 +27,7 @@ export default function ScrollTopButton({ visible, listRef }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     button: {
         position: "absolute",
         right: 20,
@@ -45,4 +46,4 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
         shadowOffset: { width: 0, height: 4 },
     },
-});
+}));

@@ -1,15 +1,17 @@
-import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useContext, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
-import Pressable from "@/src/components/ui/Pressable";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getStoreAssets } from "@/src/api/steam";
-import { AppText, ProgressBar, TextField } from "@/src/components/ui";
+import FriendHeader from "@/src/components/FriendHeader";
+import { GameSearchField } from "@/src/components/ListControls";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
+import { AppText, ProgressBar } from "@/src/components/ui";
 import { AuthContext } from "@/src/context/AuthContext";
 import { getGamesProgress, loadFriend } from "@/src/database/db";
 import { useImageCdnFallback } from "@/src/hooks/useImageCdnFallback";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { openLink } from "@/src/utils/openLink";
 import { capsuleUri, imageCandidates } from "@/src/utils/cdn";
 import { personaStatus } from "@/src/utils/personaStatus";
@@ -17,8 +19,8 @@ import { personaStatus } from "@/src/utils/personaStatus";
 const placeholderImage = require("../../assets/images/placeholder_gamelist.jpg");
 
 /**
- * Linha de um jogo do amigo: cápsula, nome e, se você também tem o jogo com
- * conquistas, o seu progresso ("você 64%"). `capsuleUrl` = URL da loja (com
+ * Linha de um jogo do amigo (com divisória, como a biblioteca): cápsula, nome
+ * e, se você também tem o jogo com conquistas, o seu progresso à direita. `capsuleUrl` = URL da loja (com
  * hash, funciona para jogos novos), quando já buscada; senão CDNs antigos.
  */
 function GameRowComponent({ item, capsuleUrl, mine }) {
@@ -30,6 +32,8 @@ function GameRowComponent({ item, capsuleUrl, mine }) {
     );
     const pct = mine && mine.total > 0 ? (mine.unlocked / mine.total) * 100 : null;
 
+    const complete = pct === 100;
+
     return (
         <View style={styles.row}>
             <Image
@@ -39,14 +43,16 @@ function GameRowComponent({ item, capsuleUrl, mine }) {
                 resizeMode="cover"
             />
             <View style={styles.rowBody}>
-                <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
-                {pct != null && (
-                    <View style={styles.progressRow}>
-                        <ProgressBar value={pct} style={{ flex: 1 }} />
-                        <Text style={styles.youText}>{tr("youProgress", { percent: `${Math.round(pct)}%` })}</Text>
-                    </View>
-                )}
+                <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+                {pct != null && <ProgressBar value={pct} height={3} />}
             </View>
+            {/* seu progresso à direita, como o % da biblioteca */}
+            {pct != null && (
+                <View style={styles.progress} accessible accessibilityLabel={tr("youProgress", { percent: `${Math.floor(pct)}%` })}>
+                    <Text style={[styles.percent, complete && { color: COLORS.gold }]}>{Math.floor(pct)}%</Text>
+                    <Text style={styles.you}>{`${mine.unlocked}/${mine.total} · ${tr("you").toLowerCase()}`}</Text>
+                </View>
+            )}
         </View>
     );
 }
@@ -54,8 +60,8 @@ function GameRowComponent({ item, capsuleUrl, mine }) {
 const GameRow = memo(GameRowComponent);
 
 /**
- * Jogos de um amigo (redesign, prancheta 10): cabeçalho com avatar e status,
- * seletor "Em comum | Todos do amigo", busca e a lista com o seu progresso
+ * Jogos de um amigo: topo com avatar e status, abas sublinhadas
+ * "Em comum | Todos do amigo", busca e a lista com o seu progresso
  * nos jogos que vocês dois têm.
  *
  * Recebe só o `friendId` (SteamID do amigo) pela rota e lê o amigo do banco,
@@ -119,89 +125,28 @@ export default function CommonGames({ route, navigation }) {
             .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     }, [games, searchQuery]);
 
-    const initials = friendName.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
-
     return (
         <View style={styles.screen}>
             <View style={styles.header}>
-                <Pressable
-                    onPress={() => navigation.goBack()}
-                    accessibilityRole="button"
-                    accessibilityLabel={tr("back")}
-                    style={({ pressed }) => [styles.backButton, { opacity: pressed ? 0.8 : 1 }]}
-                >
-                    <Ionicons name="chevron-back" size={22} color={COLORS.text} />
-                </Pressable>
-
                 {/* avatar e nome abrem o perfil da pessoa na Steam */}
-                <Pressable
-                    onPress={() => openLink(friend?.profile?.profileurl)}
-                    disabled={!friend?.profile?.profileurl}
-                    accessibilityRole="link"
-                    accessibilityLabel={`${friendName}, ${tr("viewSteamProfile")}`}
-                    style={({ pressed }) => [styles.friendRow, { opacity: pressed ? 0.8 : 1 }]}
-                >
-                    <View>
-                        {friend?.profile?.avatarfull ? (
-                            <Image source={{ uri: friend.profile.avatarfull }} style={styles.avatar} />
-                        ) : (
-                            <View style={[styles.avatar, styles.avatarFallback]}>
-                                <Text style={styles.initials}>{initials}</Text>
-                            </View>
-                        )}
-                        <View style={[styles.statusDot, { backgroundColor: status.color }]} />
-                    </View>
-                    <View style={{ flex: 1, gap: 2 }}>
-                        <AppText variant="title" style={{ fontSize: 26 }} numberOfLines={1}>{friendName}</AppText>
-                        <AppText variant="muted">
-                            {tr("friendGamesStatus", { count: gameCount, status: status.text })}
-                        </AppText>
-                    </View>
-                </Pressable>
-
-                <View style={styles.segment} accessibilityRole="tablist" accessibilityLabel={tr("friendGamesFilter")}>
-                    {[
-                        { value: "common", label: tr("friendTabCommon", { count: commonGames.length }) },
-                        { value: "all", label: tr("friendTabAll", { count: gameCount }) },
-                    ].map(opt => {
-                        const on = mode === opt.value;
-                        return (
-                            <Pressable
-                                key={opt.value}
-                                onPress={() => setMode(opt.value)}
-                                accessibilityRole="tab"
-                                accessibilityState={{ selected: on }}
-                                style={[styles.segmentItem, on && styles.segmentItemOn]}
-                            >
-                                <Text
-                                    style={[styles.segmentLabel, on ? styles.segmentLabelOn : styles.segmentLabelOff]}
-                                    numberOfLines={1}
-                                >
-                                    {opt.label}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
-
-                <TextField
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    placeholder={tr("searchGamesPlaceholder")}
-                    accessibilityLabel={tr("searchGamesPlaceholder")}
-                    returnKeyType="search"
-                    left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
-                    right={searchQuery ? (
-                        <Pressable
-                            onPress={() => setSearchQuery("")}
-                            accessibilityRole="button"
-                            accessibilityLabel={tr("clearSearch")}
-                            style={styles.clearButton}
-                        >
-                            <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
-                        </Pressable>
-                    ) : null}
+                <FriendHeader
+                    name={friendName}
+                    subtitle={tr("friendGamesStatus", { count: gameCount, status: status.text })}
+                    avatarUri={friend?.profile?.avatarfull}
+                    statusColor={friend ? status.color : null}
+                    onBack={() => navigation.goBack()}
+                    onOpenProfile={friend?.profile?.profileurl ? () => openLink(friend.profile.profileurl) : null}
+                    profileLabel={tr("viewSteamProfile")}
                 />
+                <UnderlineTabs
+                    tabs={[
+                        { key: "common", label: tr("friendTabCommon"), count: commonGames.length },
+                        { key: "all", label: tr("friendTabAll"), count: gameCount },
+                    ]}
+                    value={mode}
+                    onChange={setMode}
+                />
+                <GameSearchField value={searchQuery} onChange={setSearchQuery} />
             </View>
 
             {loadingFriend ? (
@@ -235,55 +180,27 @@ export default function CommonGames({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
-    header: { paddingHorizontal: 20, paddingTop: 16, gap: 16 },
-    backButton: {
-        width: 44,
-        height: 44,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-        backgroundColor: COLORS.surface,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    friendRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-    avatar: { width: 64, height: 64, borderRadius: 32 },
-    avatarFallback: { backgroundColor: "#2B3550", alignItems: "center", justifyContent: "center" },
-    initials: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.text },
-    statusDot: {
-        position: "absolute",
-        right: 0,
-        bottom: 0,
-        width: 16,
-        height: 16,
-        borderRadius: 8,
-        borderWidth: 3,
-        borderColor: COLORS.bg,
-    },
-    segment: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 14, backgroundColor: COLORS.surface },
-    segmentItem: { flex: 1, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
-    segmentItemOn: { backgroundColor: COLORS.border },
-    segmentLabel: { fontSize: 14 },
-    segmentLabelOn: { fontFamily: FONTS.bodySemibold, color: COLORS.text },
-    segmentLabelOff: { fontFamily: FONTS.bodyMedium, color: COLORS.textSoft },
-    clearButton: { width: 36, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
+    header: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
-    listContent: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 110 },
+    listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
+    // linha com divisória, como a biblioteca (sem cartão)
     row: {
+        minHeight: 70,
+        paddingVertical: 10,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        padding: 10,
-        marginBottom: 8,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.borderSubtle,
     },
-    capsule: { width: 92, height: 34, borderRadius: 8, backgroundColor: COLORS.surface2 },
+    // cápsula na proporção da imagem da Steam, como na biblioteca
+    capsule: { width: 104, aspectRatio: 231 / 87, borderRadius: 8, backgroundColor: COLORS.surface2 },
     rowBody: { flex: 1, minWidth: 0, gap: 6 },
-    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
-    progressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    youText: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
+    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, lineHeight: 20, color: COLORS.text },
+    progress: { alignItems: "flex-end", gap: 2 },
+    percent: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.accent },
+    you: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
     empty: { paddingVertical: 48, alignItems: "center" },
-});
+}));

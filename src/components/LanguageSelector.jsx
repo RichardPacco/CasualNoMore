@@ -1,7 +1,8 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 const OPTIONS = [
     { code: "pt", label: "PT", name: "Português", flag: require("../../assets/images/Brazil_flag.png") },
@@ -52,7 +53,7 @@ export default function LanguageSelector({ inset = false }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     group: { flexDirection: "row", padding: 3, borderRadius: 12, alignSelf: "flex-start" },
     groupDefault: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.borderSubtle },
     groupInset: { backgroundColor: COLORS.bg },
@@ -60,4 +61,4 @@ const styles = StyleSheet.create({
     optionActive: { backgroundColor: COLORS.border },
     label: { fontFamily: FONTS.bodySemibold, fontSize: 13 },
     flag: { width: 20, height: 14, borderRadius: 3 },
-});
+}));

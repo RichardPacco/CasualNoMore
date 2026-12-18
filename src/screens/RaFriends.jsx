@@ -1,16 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getUsersFollowingMe, getUsersIFollow, raUserPic } from "@/src/api/retroachievements";
 import PullToRefresh from "@/src/components/PullToRefresh";
-import { AppText, Button, Chip, TextField } from "@/src/components/ui";
+import { GameSearchField } from "@/src/components/ListControls";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
+import { AppText, Button } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { AuthContext } from "@/src/context/AuthContext";
 import { getRaFriends, saveRaFriends } from "@/src/database/raDb";
 import useStaleGuard from "@/src/hooks/useStaleGuard";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Junta "seguindo" e "seguidores" numa lista só, por ULID, marcando a
@@ -66,13 +69,13 @@ const RaFriendRow = memo(function RaFriendRow({ friend, onPress }) {
 
 /**
  * Amigos do RetroAchievements: o RA não tem lista de amigos, e sim
- * "seguindo" e "seguidores" (sempre da conta dona da key). Chips para
- * escolher entre os dois, busca por nome e o selo "Mútuo".
+ * "seguindo" e "seguidores" (sempre da conta dona da key). Abas sublinhadas
+ * para escolher entre os dois, busca por nome e "Mútuo" à direita.
  * A lista salva no banco aparece na hora e é atualizada em seguida.
  * Tocar abre os jogos do amigo (RaCommonGames).
- * Props: navigation, header (elemento acima da busca, ex.: seletor de plataforma).
+ * O topo (plataforma) fica em Friends. Props: navigation.
  */
-export default function RaFriends({ navigation, header = null }) {
+export default function RaFriends({ navigation }) {
     const { t: tr } = useLanguage();
     const { accounts } = useContext(AuthContext);
     const ulid = accounts.ra?.ulid;
@@ -143,20 +146,15 @@ export default function RaFriends({ navigation, header = null }) {
     return (
         <View style={styles.screen}>
             <View style={styles.header}>
-                <AppText variant="title">{tr("tabFriends")}</AppText>
-                {header}
-                <TextField
-                    value={query}
-                    onChangeText={setQuery}
-                    placeholder={tr("searchFriendsPlaceholder")}
-                    accessibilityLabel={tr("searchFriendsPlaceholder")}
-                    returnKeyType="search"
-                    left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
+                <UnderlineTabs
+                    tabs={[
+                        { key: "following", label: tr("following"), count: counts.following },
+                        { key: "followers", label: tr("followers"), count: counts.followers },
+                    ]}
+                    value={relation}
+                    onChange={setRelation}
                 />
-                <View style={styles.chips}>
-                    <Chip label={tr("following")} count={counts.following} selected={relation === "following"} onPress={() => setRelation("following")} />
-                    <Chip label={tr("followers")} count={counts.followers} selected={relation === "followers"} onPress={() => setRelation("followers")} />
-                </View>
+                <GameSearchField value={query} onChange={setQuery} placeholder={tr("searchFriendsPlaceholder")} />
             </View>
 
             {loading ? (
@@ -184,35 +182,27 @@ export default function RaFriends({ navigation, header = null }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
-    header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 6, gap: 14 },
-    chips: { flexDirection: "row", gap: 8 },
+    header: { paddingHorizontal: 20, paddingBottom: 4, gap: 8 },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
-    listContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 110 },
+    listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
+    // linha com divisória, como a biblioteca (sem cartão)
     row: {
+        minHeight: 70,
+        paddingVertical: 10,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        padding: 12,
-        marginBottom: 8,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.borderSubtle,
     },
     avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.surface2 },
-    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
-    points: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.gold },
+    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, lineHeight: 20, color: COLORS.text },
+    points: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.gold },
     softcore: { color: COLORS.textMuted },
-    mutual: {
-        fontFamily: FONTS.bodySemibold,
-        fontSize: 11,
-        color: COLORS.accent,
-        backgroundColor: COLORS.accentSoft,
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 8,
-        overflow: "hidden",
-    },
+    // mútuo: texto na cor de destaque, sem pílula
+    mutual: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.accent },
     empty: { alignItems: "center", paddingVertical: 60, paddingHorizontal: 12, gap: 12 },
-});
+}));

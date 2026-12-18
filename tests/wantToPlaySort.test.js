@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { load } = require("./helpers/load");
 
 const { pointsPerHour, retroRatio } = load("src/utils/gameStatsFormat.js");
-const { sortEntries, SORTS, timeRangeOf } = load("src/platforms/ra/wantToPlaySort.js", {
+const { sortEntries, SORTS, inTimeRange, timeRangeLabel, ANY_TIME } = load("src/platforms/ra/wantToPlaySort.js", {
     "@/src/utils/compareText": load("src/utils/compareText.js"),
 });
 
@@ -59,14 +59,23 @@ test("SORTS: direção padrão de cada ordenação", () => {
     });
 });
 
-test("timeRangeOf: mínimo incluso, máximo não", () => {
-    const range = (hours) => timeRangeOf({ stats: { masterySeconds: hours * 3600 } });
-    const expected = {
-        upTo5: [0.01, 4.999], "5to10": [5, 9.999], "10to25": [10, 24.99], "25to50": [25, 49.99], over50: [50, 900],
-    };
-    for (const [value, hours] of Object.entries(expected)) {
-        for (const h of hours) assert.equal(range(h), value, `${h} h`);
-    }
-    assert.equal(timeRangeOf({ stats: null }), null);
-    assert.equal(timeRangeOf({ stats: { masterySeconds: null } }), null);
+test("inTimeRange: min e max inclusos; sem limite passa tudo, com limite sem dado fica de fora", () => {
+    const game = (hours) => ({ stats: { masterySeconds: hours * 3600 } });
+    const range = { min: 5, max: 10 };
+    assert.equal(inTimeRange(game(5), range), true);
+    assert.equal(inTimeRange(game(10), range), true);
+    assert.equal(inTimeRange(game(4.99), range), false);
+    assert.equal(inTimeRange(game(10.01), range), false);
+    assert.equal(inTimeRange(game(900), { min: 50, max: Infinity }), true);
+    assert.equal(inTimeRange({ stats: null }, ANY_TIME), true);
+    assert.equal(inTimeRange({ stats: null }, range), false);
+    assert.equal(inTimeRange({ stats: { masterySeconds: null } }, { min: 0, max: 10 }), false);
+});
+
+test("timeRangeLabel", () => {
+    const tr = (key, p) => `${key}${p ? JSON.stringify(p) : ""}`;
+    assert.equal(timeRangeLabel(ANY_TIME, tr), "timeAny");
+    assert.equal(timeRangeLabel({ min: 0, max: 10 }, tr), 'timeUpTo{"n":10}');
+    assert.equal(timeRangeLabel({ min: 20, max: Infinity }, tr), 'timeOver{"n":20}');
+    assert.equal(timeRangeLabel({ min: 5, max: 10 }, tr), 'timeBetween{"min":5,"max":10}');
 });

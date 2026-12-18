@@ -1,7 +1,8 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { Button, Dialog } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Confirmação para remover uma conta salva (redesign, prancheta 12): mostra
@@ -36,8 +37,8 @@ export default function RemoveAccountModal({ visible, account, onClose, onConfir
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     avatar: { width: 64, height: 64, borderRadius: 32 },
-    fallback: { backgroundColor: "#3B3466", alignItems: "center", justifyContent: "center" },
+    fallback: { backgroundColor: COLORS.surface2, alignItems: "center", justifyContent: "center" },
     initials: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.text },
-});
+}));

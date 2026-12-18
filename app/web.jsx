@@ -7,6 +7,7 @@ import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { opensInApp } from "@/src/utils/openLink";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /** Domínio sem "www." para a linha de baixo do cabeçalho. */
 function hostOf(url) {
@@ -103,7 +104,7 @@ export default function WebScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 6, gap: 4 },
     iconBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20 },
@@ -117,4 +118,4 @@ const styles = StyleSheet.create({
     errorText: { color: COLORS.text, fontFamily: FONTS.body, fontSize: 14, textAlign: "center" },
     retryBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, backgroundColor: COLORS.accent },
     retryText: { color: "#fff", fontFamily: FONTS.bodySemibold, fontSize: 14 },
-});
+}));

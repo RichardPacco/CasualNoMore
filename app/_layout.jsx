@@ -2,6 +2,7 @@ import { AuthProvider } from "@/src/context/AuthContext";
 import { SettingsProvider } from "@/src/context/SettingsContext";
 import { LanguageProvider } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { useAppScheme } from "@/src/theme/theme";
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -43,6 +44,8 @@ export default function RootLayout() {
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
+  // a cada troca de esquema de cores, as telas são remontadas com as cores novas
+  const { version: schemeVersion } = useAppScheme();
   const ready = fontsLoaded || !!fontError; // com erro, segue com a fonte do sistema
 
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function RootLayout() {
           <LanguageProvider>
             <AuthProvider>
               <SettingsProvider>
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORS.bg } }}>
+              <Stack key={schemeVersion} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORS.bg } }}>
                 <Stack.Screen name="index" />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="(auth)/login" />

@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useContext, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, View } from "react-native";
+import * as NavigationBar from "expo-navigation-bar";
+import { useContext, useEffect, useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar, View } from "react-native";
 import AboutModal from "@/src/components/AboutModal";
 import ClearDbModal from "@/src/components/ClearDbModal";
 import LanguageSelector from "@/src/components/LanguageSelector";
@@ -16,6 +17,7 @@ import { clearDB } from "@/src/database/db";
 import { resetGameStats } from "@/src/platforms/ra/gameStats";
 import { DEFAULT_LANGUAGE, useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { isLightScheme, themedStyles } from "@/src/theme/theme";
 import { showToast } from "@/src/utils/toast";
 
 // Ordem das plataformas no fluxo de login
@@ -43,6 +45,11 @@ export default function Login() {
     const router = useRouter();
     const params = useLocalSearchParams();
     const { t, setLanguage } = useLanguage();
+
+    // ícones da barra do sistema: escuros no fundo claro, como nas abas
+    useEffect(() => {
+        Promise.resolve(NavigationBar.setButtonStyleAsync(isLightScheme() ? "dark" : "light")).catch(() => { });
+    }, []);
 
     // Conectando mais uma plataforma a partir das configurações (já há uma conectada)
     const addMode = params.mode === "add";
@@ -138,7 +145,7 @@ export default function Login() {
 
     return (
         <View style={styles.screen}>
-            <StatusBar barStyle="light-content" backgroundColor={COLORS.bg} />
+            <StatusBar barStyle={isLightScheme() ? "dark-content" : "light-content"} backgroundColor={COLORS.bg} />
 
             <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
                 <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -266,7 +273,7 @@ function PipelineHeader({ step, results, disabled, onBack, onSkip }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     content: { flexGrow: 1, padding: 20, gap: 14 },
     topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -289,4 +296,4 @@ const styles = StyleSheet.create({
     pipelineActions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     pipelineLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 },
     aboutButton: { alignSelf: "center", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12 },
-});
+}));

@@ -10,6 +10,7 @@ import { loadApiKey, saveApiKey } from "@/src/config/apiKeyStore";
 import { AuthContext } from "@/src/context/AuthContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { showToast } from "@/src/utils/toast";
 import { LOGIN_PLATFORMS } from "./loginPlatforms";
 
@@ -369,7 +370,7 @@ function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPres
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     heading: { marginTop: 8, marginBottom: 14, gap: 8 },
     accountsGrid: { flexDirection: "row", gap: 12 },
     accountTile: {
@@ -383,25 +384,25 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 10,
     },
-    addTile: { borderStyle: "dashed", borderColor: "#364256", backgroundColor: "transparent" },
+    addTile: { borderStyle: "dashed", borderColor: COLORS.border, backgroundColor: "transparent" },
     addCircle: {
         width: 64,
         height: 64,
         borderRadius: 32,
         borderWidth: 1,
         borderStyle: "dashed",
-        borderColor: "#364256",
+        borderColor: COLORS.border,
         alignItems: "center",
         justifyContent: "center",
     },
     avatarWrap: { width: 64, height: 64 },
     accountAvatar: { width: 64, height: 64, borderRadius: 32 },
-    avatarFallback: { backgroundColor: "#22405E", alignItems: "center", justifyContent: "center" },
+    avatarFallback: { backgroundColor: COLORS.surface2, alignItems: "center", justifyContent: "center" },
     avatarInitials: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.text },
     avatarBusy: {
         ...StyleSheet.absoluteFillObject,
         borderRadius: 32,
-        backgroundColor: "rgba(10, 14, 21, 0.6)",
+        backgroundColor: withAlpha(COLORS.bg, 0.6),
         alignItems: "center",
         justifyContent: "center",
     },
@@ -424,4 +425,4 @@ const styles = StyleSheet.create({
     linkText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.accent },
     inlineDanger: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
     inlineDangerText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.danger },
-});
+}));

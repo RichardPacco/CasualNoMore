@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, Image, StyleSheet, View } from "react-native";
+import { Animated, Easing, Image, View } from "react-native";
 import { AppText } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 const appIcon = require("../../assets/images/app_icon.png");
 
@@ -71,7 +72,7 @@ export default function AppSplash() {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: {
         flex: 1,
         backgroundColor: COLORS.bg,
@@ -104,4 +105,4 @@ const styles = StyleSheet.create({
         overflow: "hidden",
     },
     thumb: { width: THUMB_WIDTH, height: 4, borderRadius: 2, backgroundColor: COLORS.accent },
-});
+}));

@@ -1,19 +1,23 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Fragment, useCallback, useContext, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { useCallback, useContext, useState } from "react";
+import { ScrollView, Switch, Text, View } from "react-native";
 import AboutModal from "@/src/components/AboutModal";
 import AppUpdateRow from "@/src/components/AppUpdateRow";
+import ColorWheel from "@/src/components/ColorWheel";
 import LanguageSelector from "@/src/components/LanguageSelector";
+import ScreenTitle from "@/src/components/ScreenTitle";
 import { AppText } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { AuthContext } from "@/src/context/AuthContext";
 import { useSettings } from "@/src/context/SettingsContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { ACCENTS, BACKGROUNDS, hueOf, themedStyles, useAppScheme } from "@/src/theme/theme";
 
 /**
- * Configurações do app, por seção: geral (idioma, tela ligada, links),
+ * Configurações do app, por seção: aparência (cor de destaque e fundo, as
+ * opções vêm de theme.js), geral (idioma, tela ligada, links),
  * biblioteca (barras de progresso), contas e aplicativo (atualização, sobre).
  * Em contas: conectar a plataforma que falta (abre o login no modo
  * "adicionar"), desconectar uma delas (com as duas conectadas) e "Sair", que
@@ -26,6 +30,13 @@ export default function Settings() {
     const { settings, updateSettings } = useSettings();
     const { t: tr } = useLanguage();
     const [aboutVisible, setAboutVisible] = useState(false);
+    const { scheme, setScheme } = useAppScheme();
+    // a troca remonta as telas; depois, volta para cá
+    const pickScheme = (part) => setScheme(part, { returnTo: "/(tabs)/SettingsStack" });
+    // cor pronta: o marcador da roda fica no tom dela
+    const wheelHue = typeof scheme.accent === "number" ? scheme.accent : hueOf(ACCENTS[scheme.accent].accent);
+    // arrastar na roda não pode rolar a tela
+    const [scrollEnabled, setScrollEnabled] = useState(true);
 
     const platforms = [["steam", tr("platformSteam")], ["ra", tr("platformRa")]];
     const bothConnected = !!accounts.steam && !!accounts.ra;
@@ -42,8 +53,55 @@ export default function Settings() {
 
     return (
         <View style={styles.screen}>
-            <ScrollView contentContainerStyle={styles.content}>
-                <AppText variant="title">{tr("tabSettings")}</AppText>
+            {/* Título fixo, fora da rolagem, como o topo da biblioteca */}
+            <ScreenTitle>{tr("tabSettings")}</ScreenTitle>
+            <ScrollView contentContainerStyle={styles.content} scrollEnabled={scrollEnabled}>
+
+                <Section title={tr("settingsAppearance")}>
+                    <View style={styles.block}>
+                        <View style={styles.blockHead}>
+                            <Text style={styles.label}>{tr("accentColor")}</Text>
+                            <Text style={styles.value}>{ACCENTS[scheme.accent] ? tr(ACCENTS[scheme.accent].label) : tr("accentCustom")}</Text>
+                        </View>
+                        <View style={styles.wheel}>
+                            <ColorWheel
+                                hue={wheelHue}
+                                size={164}
+                                color={COLORS.accent}
+                                onChange={hue => pickScheme({ accent: hue })}
+                                onDragChange={dragging => setScrollEnabled(!dragging)}
+                                accessibilityLabel={tr("accentColor")}
+                            />
+                        </View>
+                        <Text style={styles.hint}>{tr("colorWheelHint")}</Text>
+                    </View>
+                    <View style={styles.block}>
+                        <Text style={styles.label}>{tr("backgroundColor")}</Text>
+                        <View style={styles.tiles} accessibilityRole="radiogroup" accessibilityLabel={tr("backgroundColor")}>
+                            {Object.entries(BACKGROUNDS).map(([id, bg]) => {
+                                const on = scheme.background === id;
+                                return (
+                                    <Pressable
+                                        key={id}
+                                        onPress={() => pickScheme({ background: id })}
+                                        accessibilityRole="radio"
+                                        accessibilityState={{ checked: on }}
+                                        accessibilityLabel={tr(bg.label)}
+                                        style={styles.tileButton}
+                                    >
+                                        {/* miniatura: o fundo, um cartão e a cor de destaque atual */}
+                                        <View style={[styles.tile, { backgroundColor: bg.bg, borderColor: on ? COLORS.text : bg.border }]}>
+                                            <View style={[styles.tileCard, { backgroundColor: bg.surface2 }]}>
+                                                <View style={[styles.tileDot, { backgroundColor: COLORS.accent }]} />
+                                            </View>
+                                        </View>
+                                        <Text style={[styles.tileLabel, on && { color: COLORS.text }]} numberOfLines={1}>{tr(bg.label)}</Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+                    </View>
+                </Section>
 
                 <Section title={tr("settingsGeneral")}>
                     <View style={styles.row}>
@@ -101,18 +159,15 @@ export default function Settings() {
     );
 }
 
-/** Grupo de opções com título, com uma linha fina entre elas. */
+/** Grupo de opções com título: linhas com divisória, como as listas (sem cartão). */
 function Section({ title, children }) {
     const rows = [children].flat(2).filter(Boolean);
     return (
         <View style={styles.section}>
             <AppText variant="label">{title}</AppText>
-            <View style={styles.card}>
+            <View>
                 {rows.map((row, i) => (
-                    <Fragment key={row.key ?? i}>
-                        {i > 0 && <View style={styles.divider} />}
-                        {row}
-                    </Fragment>
+                    <View key={row.key ?? i} style={styles.divided}>{row}</View>
                 ))}
             </View>
         </View>
@@ -129,7 +184,7 @@ function ToggleRow({ label, value, onChange }) {
                 onValueChange={onChange}
                 accessibilityLabel={label}
                 trackColor={{ false: COLORS.border, true: COLORS.accent }}
-                thumbColor={COLORS.text}
+                thumbColor={COLORS.switchThumb}
             />
         </View>
     );
@@ -149,16 +204,14 @@ function ActionRow({ icon, color, label, onPress }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     // espaço no fim para o conteúdo não ficar atrás da tab bar flutuante
-    content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 110, gap: 20 },
-    section: { gap: 10 },
-    card: { borderRadius: 20, backgroundColor: COLORS.surface, overflow: "hidden" },
-    divider: { height: 1, backgroundColor: COLORS.borderSubtle },
+    content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110, gap: 24 },
+    section: { gap: 4 },
+    divided: { borderBottomWidth: 1, borderBottomColor: COLORS.borderSubtle },
     row: {
         minHeight: 56,
-        paddingHorizontal: 16,
         paddingVertical: 8,
         flexDirection: "row",
         alignItems: "center",
@@ -166,5 +219,16 @@ const styles = StyleSheet.create({
         gap: 10,
     },
     action: { justifyContent: "flex-start" },
+    block: { paddingVertical: 14, gap: 12 },
+    blockHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+    value: { fontFamily: FONTS.bodyMedium, fontSize: 14, color: COLORS.textMuted },
+    wheel: { alignItems: "center", paddingTop: 4 },
+    hint: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted, textAlign: "center" },
+    tileLabel: { fontFamily: FONTS.bodyMedium, fontSize: 12, color: COLORS.textMuted },
+    tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    tileButton: { width: 64, alignItems: "center", gap: 6 },
+    tile: { width: 56, height: 44, borderRadius: 12, borderWidth: 2, padding: 6, justifyContent: "flex-end" },
+    tileCard: { height: 14, borderRadius: 4, justifyContent: "center", paddingHorizontal: 4 },
+    tileDot: { width: 6, height: 6, borderRadius: 3 },
     label: { flexShrink: 1, fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
-});
+}));

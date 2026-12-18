@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { memo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import AwardMedal from "@/src/components/AwardMedal";
 import DetailsChevron from "@/src/components/DetailsChevron";
 import Pressable from "@/src/components/ui/Pressable";
@@ -11,6 +11,7 @@ import { useLanguage } from "@/src/i18n/LanguageContext";
 import { getPlatform } from "@/src/platforms";
 import { consoleIcon as raConsoleIcon } from "@/src/platforms/ra/consoleIcons";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { playtimeLine } from "@/src/utils/playtime";
 
 const placeholderImage = require("../../assets/images/placeholder_gamelist.jpg");
@@ -201,7 +202,7 @@ function RowAction({ icon, color, label, a11y, onPress }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     // --- linha ---
     item: { borderBottomWidth: 1, borderBottomColor: COLORS.borderSubtle },
     row: { flexDirection: "row", alignItems: "center" },
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
         borderColor: "transparent",
         overflow: "hidden",
     },
-    pinned: { borderColor: "rgba(255, 179, 0, 0.35)" },
+    pinned: { borderColor: withAlpha(COLORS.gold, 0.35) },
     // capa larga da Steam (header 460x215) inteira, sem corte
     cover: { width: "100%", aspectRatio: 460 / 215, backgroundColor: COLORS.surface2 },
     coverSquare: { aspectRatio: 1 },
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
         width: 30,
         height: 30,
         borderRadius: 15,
-        backgroundColor: "rgba(10, 14, 21, 0.7)",
+        backgroundColor: withAlpha(COLORS.bg, 0.7),
         alignItems: "center",
         justifyContent: "center",
     },
@@ -271,13 +272,13 @@ const styles = StyleSheet.create({
         width: 30,
         height: 30,
         borderRadius: 15,
-        backgroundColor: "rgba(10, 14, 21, 0.7)",
+        backgroundColor: withAlpha(COLORS.bg, 0.7),
         alignItems: "center",
         justifyContent: "center",
     },
     tileBody: { padding: 10, gap: 3, flex: 1 },
     tileName: { fontFamily: FONTS.bodySemibold, fontSize: 14, lineHeight: 18, color: COLORS.text, minHeight: 36 },
-});
+}));
 
 /**
  * Exporta o GameCard com memo para evitar re-renderizações quando as props não mudam.

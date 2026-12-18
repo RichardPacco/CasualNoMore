@@ -207,6 +207,8 @@ test("tab bar: um painel fechado que monta não a mostra por cima de outro abert
             ScrollView: none, StyleSheet: { create: x => x }, Text: none, View: none,
         },
         "@/src/components/ui/Pressable": component,
+        "@/src/components/SheetRows": { OptionRow: none },
+        "@/src/components/UnderlineTabs": component,
         "react-native-safe-area-context": { useSafeAreaInsets: () => ({ bottom: 0 }) },
         "@/src/components/ui": { AppText: none },
         "@/src/i18n/LanguageContext": { useLanguage: () => ({ t: x => x }) },

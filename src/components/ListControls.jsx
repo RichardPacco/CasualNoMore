@@ -1,19 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Keyboard, ScrollView, Text, View } from "react-native";
 import { TextField } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
-/** Campo de busca das listas de jogos, com o X de limpar. */
-export function GameSearchField({ value, onChange }) {
+/** Campo de busca das listas (jogos por padrão; `placeholder` para outras), com o X de limpar. */
+export function GameSearchField({ value, onChange, placeholder }) {
     const { t: tr } = useLanguage();
+    const hint = placeholder ?? tr("searchGamesPlaceholder");
     return (
         <TextField
             value={value}
             onChangeText={onChange}
-            placeholder={tr("searchGamesPlaceholder")}
-            accessibilityLabel={tr("searchGamesPlaceholder")}
+            placeholder={hint}
+            accessibilityLabel={hint}
             returnKeyType="search"
             onSubmitEditing={() => Keyboard.dismiss()}
             left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
@@ -84,7 +86,7 @@ export function ActiveFilters({ items }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     clearButton: { width: 36, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
     sortLine: { flexDirection: "row", alignItems: "center", gap: 14 },
     sortButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
@@ -101,4 +103,4 @@ const styles = StyleSheet.create({
         gap: 6,
     },
     chipText: { fontFamily: FONTS.bodyMedium, fontSize: 13, color: COLORS.accent },
-});
+}));

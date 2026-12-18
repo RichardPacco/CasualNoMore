@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { openLink } from "@/src/utils/openLink";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, View } from "react-native";
 import { AppText, Button, Dialog } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 const GITHUB_URL = "https://github.com/RichardPacco/CasualNoMore";
 const appIcon = require("../../assets/images/app_icon.png");
@@ -55,7 +56,7 @@ export default function AboutModal({ visible, onClose }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     logoBox: {
         width: 72,
         height: 72,
@@ -69,4 +70,4 @@ const styles = StyleSheet.create({
     },
     logo: { width: 54, height: 54, borderRadius: 12 },
     center: { textAlign: "center", lineHeight: 19 },
-});
+}));

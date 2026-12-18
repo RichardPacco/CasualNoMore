@@ -2,21 +2,22 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { openLink } from "@/src/utils/openLink";
 import { useRef, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
-import Pressable from "@/src/components/ui/Pressable";
+import { Image, Text, View } from "react-native";
 import { raAchievementUrl } from "@/src/api/retroachievements";
 import AchievementTypeTag from "@/src/components/AchievementTypeTag";
+import { DetailSection, LinkRow } from "@/src/components/DetailRows";
 import { BottomSheet, rarityTier } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { achievementIconUri } from "@/src/utils/cdn";
 import { formatDate } from "@/src/utils/formatDate";
 import { formatPercent } from "@/src/utils/formatPercent";
 
 /**
- * Painel de uma conquista (redesign, prancheta 08): ícone grande com a cor da
- * raridade, nome, raridade e % dos jogadores, descrição, status e atalhos
- * para procurar um guia (Google e ChatGPT).
+ * Painel de uma conquista: ícone grande com a cor da raridade, nome, raridade
+ * e % dos jogadores (texto na cor da raridade), descrição, status e, em
+ * linhas com divisória, atalhos para procurar um guia (Google e ChatGPT).
  * Conquistas do RetroAchievements (têm `points`) mostram também pontos,
  * RetroPoints, tipo, o desbloqueio em softcore (que não conta) e o link da
  * conquista no site do RA, além do botão "Comentários" (abre a tela
@@ -76,7 +77,7 @@ export default function AchievementSheet({ achievement, game, onClose }) {
                         </View>
                         <View style={styles.titleBox}>
                             <Text style={styles.title} numberOfLines={2}>{item.name}</Text>
-                            <Text style={[styles.tierPill, { color: tier.color, backgroundColor: `${tier.color}1F` }]}>
+                            <Text style={[styles.tier, { color: tier.color }]}>
                                 {tr(`rarity_${tier.id}`)} · {tr("achRarityA11y", { percent: percentText })}
                             </Text>
                         </View>
@@ -118,8 +119,12 @@ export default function AchievementSheet({ achievement, game, onClose }) {
                         </Text>
                     </View>
 
+                    {/* Comentários (RA) e atalhos de guia: linhas com divisória */}
                     {isRa && (
-                        <Pressable
+                        <LinkRow
+                            internal
+                            icon="chatbubbles-outline"
+                            label={tr("raCommentsAndChangelog")}
                             onPress={() => {
                                 sheetRef.current?.close();
                                 navigation.navigate("RaAchievementComments", {
@@ -128,40 +133,29 @@ export default function AchievementSheet({ achievement, game, onClose }) {
                                     badgeName: item.badgeName ?? null,
                                 });
                             }}
-                            accessibilityRole="button"
-                            style={({ pressed }) => [styles.link, { opacity: pressed ? 0.8 : 1 }]}
-                        >
-                            <Ionicons name="chatbubbles-outline" size={20} color={COLORS.text} />
-                            <Text style={styles.linkLabel}>{tr("raCommentsAndChangelog")}</Text>
-                            <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
-                        </Pressable>
+                        />
                     )}
 
-                    <View style={{ gap: 8 }}>
-                        <Text style={styles.label}>{tr("findGuide")}</Text>
+                    <DetailSection title={tr("findGuide")}>
                         {links.map(link => (
-                            <Pressable
+                            <LinkRow
                                 key={link.key}
+                                icon={link.icon}
+                                label={link.label}
                                 onPress={() => {
                                     sheetRef.current?.close();
                                     openLink(link.url);
                                 }}
-                                accessibilityRole="link"
-                                style={({ pressed }) => [styles.link, { opacity: pressed ? 0.8 : 1 }]}
-                            >
-                                <Ionicons name={link.icon} size={20} color={COLORS.text} />
-                                <Text style={styles.linkLabel}>{link.label}</Text>
-                                <Ionicons name="open-outline" size={16} color={COLORS.textMuted} />
-                            </Pressable>
+                            />
                         ))}
-                    </View>
+                    </DetailSection>
                 </>
             )}
         </BottomSheet>
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     top: { flexDirection: "row", alignItems: "center", gap: 14 },
     iconFrame: { width: 72, height: 72, borderRadius: 18, borderWidth: 3, overflow: "hidden", backgroundColor: COLORS.surface2 },
     icon: { width: "100%", height: "100%" },
@@ -172,42 +166,17 @@ const styles = StyleSheet.create({
         width: 22,
         height: 22,
         borderRadius: 11,
-        backgroundColor: "rgba(10, 14, 21, 0.85)",
+        backgroundColor: withAlpha(COLORS.bg, 0.85),
         alignItems: "center",
         justifyContent: "center",
     },
     titleBox: { flex: 1, minWidth: 0, gap: 6 },
     title: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.text },
-    tierPill: {
-        alignSelf: "flex-start",
-        fontFamily: FONTS.bodySemibold,
-        fontSize: 12,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        overflow: "hidden",
-    },
+    tier: { fontFamily: FONTS.bodySemibold, fontSize: 13 },
     desc: { fontFamily: FONTS.body, fontSize: 15, lineHeight: 23, color: COLORS.textSoft },
     status: { fontFamily: FONTS.body, fontSize: 13 },
     raMeta: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
     rarityBar: { height: 6, borderRadius: 3, overflow: "hidden", flexDirection: "row", backgroundColor: COLORS.surface2 },
     breakdown: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
     points: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.gold },
-    label: {
-        fontFamily: FONTS.bodySemibold,
-        fontSize: 12,
-        letterSpacing: 1.2,
-        textTransform: "uppercase",
-        color: COLORS.textMuted,
-    },
-    link: {
-        minHeight: 52,
-        paddingHorizontal: 16,
-        borderRadius: 14,
-        backgroundColor: COLORS.surface2,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
-    linkLabel: { flex: 1, fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
-});
+}));

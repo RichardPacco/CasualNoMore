@@ -1,6 +1,7 @@
 import GameCard from "@/src/components/GameCard";
 import { AppText, Button, ProgressBar } from "@/src/components/ui";
 import LibraryTopBar from "@/src/components/LibraryTopBar";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
 import { ActiveFilters, GameSearchField, SortLine } from "@/src/components/ListControls";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import FilterSortSheet from "@/src/components/FilterSortSheet";
@@ -13,12 +14,13 @@ import useLibrary from "@/src/hooks/useLibrary";
 import { getPlatform } from "@/src/platforms";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { compareText } from "@/src/utils/compareText";
 import { openLink } from "@/src/utils/openLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Pressable from "@/src/components/ui/Pressable";
@@ -613,24 +615,12 @@ export default function GameList({ navigation, route }) {
                     // Modo de exibição: vale na hora
                     <View style={styles.section}>
                         <AppText variant="label">{tr("viewModeLabel")}</AppText>
-                        <View style={styles.viewToggle} accessibilityRole="radiogroup" accessibilityLabel={tr("viewModeLabel")}>
-                            {VIEW_MODE_OPTIONS.map(opt => {
-                                const on = viewMode === opt.value;
-                                return (
-                                    <Pressable
-                                        key={opt.value}
-                                        onPress={() => setViewMode(opt.value)}
-                                        accessibilityRole="radio"
-                                        accessibilityState={{ checked: on }}
-                                        accessibilityLabel={tr(opt.label)}
-                                        style={[styles.viewOption, on && styles.viewOptionOn]}
-                                    >
-                                        <Ionicons name={opt.icon} size={18} color={on ? COLORS.accent : COLORS.textMuted} />
-                                        <Text style={[styles.viewLabel, on && { color: COLORS.text }]} numberOfLines={1}>{tr(opt.short)}</Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
+                        <UnderlineTabs
+                            stretch
+                            tabs={VIEW_MODE_OPTIONS.map(opt => ({ key: opt.value, label: tr(opt.short), icon: opt.icon, accessibilityLabel: tr(opt.label) }))}
+                            value={viewMode}
+                            onChange={setViewMode}
+                        />
                     </View>
                 )}
             />
@@ -638,20 +628,16 @@ export default function GameList({ navigation, route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     header: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
-    viewToggle: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 14, backgroundColor: COLORS.bg },
-    viewOption: { flex: 1, minHeight: 44, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-    viewOptionOn: { backgroundColor: COLORS.border },
-    viewLabel: { flexShrink: 1, fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.textSoft },
     // seções do topo na grade: 2 colunas com 10 px entre elas
     sectionGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
     gridCell: { width: "48.6%" },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
     listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
     blocks: { gap: 16, paddingBottom: 4 },
-    section: { gap: 10 },
+    section: { gap: 4 },
     syncCard: {
         padding: 14,
         borderRadius: 16,
@@ -672,7 +658,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: COLORS.border,
     },
-    turboOn: { borderColor: COLORS.gold, backgroundColor: "rgba(255, 179, 0, 0.12)" },
+    turboOn: { borderColor: COLORS.gold, backgroundColor: withAlpha(COLORS.gold, 0.12) },
     turboLabel: { fontFamily: FONTS.bodySemibold, fontSize: 12 },
     helpLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
     skeletonRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: COLORS.surface },
@@ -688,4 +674,4 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         marginBottom: 6,
     },
-});
+}));

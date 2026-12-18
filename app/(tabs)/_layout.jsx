@@ -2,12 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import * as NavigationBar from "expo-navigation-bar";
 import { Tabs, useRouter } from "expo-router";
 import { useContext, useEffect, useSyncExternalStore } from "react";
-import { StatusBar, StyleSheet, Text, View } from "react-native";
+import { StatusBar, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import '../globals.css';
 import { AuthContext } from "@/src/context/AuthContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { isLightScheme, themedStyles } from "@/src/theme/theme";
 import { getOverlayOpen, subscribeOverlay } from "@/src/utils/overlayBar";
 
 // Ícones de cada aba: [ativo, inativo]
@@ -84,11 +85,15 @@ export default function TabsLayout() {
         if (!loading && !hasAccount) router.replace("/(auth)/login");
     }, [loading, hasAccount, router]);
 
-    NavigationBar.setButtonStyleAsync("light");
+    // ícones da barra do sistema: escuros no fundo claro (a troca de esquema
+    // remonta esta tela, então basta ao montar)
+    useEffect(() => {
+        Promise.resolve(NavigationBar.setButtonStyleAsync(isLightScheme() ? "dark" : "light")).catch(() => { });
+    }, []);
 
     return (
         <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
-            <StatusBar barStyle="light-content" backgroundColor={COLORS.bg} />
+            <StatusBar barStyle={isLightScheme() ? "dark-content" : "light-content"} backgroundColor={COLORS.bg} />
             <Tabs
                 tabBar={(props) => <FloatingTabBar {...props} hidden={overlayOpen} />}
                 screenOptions={{
@@ -106,7 +111,7 @@ export default function TabsLayout() {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     bar: {
         position: "absolute",
         left: 20,
@@ -139,4 +144,4 @@ const styles = StyleSheet.create({
     },
     tabActive: { backgroundColor: COLORS.accentSoft, paddingHorizontal: 16 },
     tabLabel: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.accent },
-});
+}));

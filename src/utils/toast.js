@@ -4,12 +4,12 @@ import { COLORS, FONTS } from "@/src/theme/colors";
 let activeToast = null;
 
 // Cor da borda de cada tipo de aviso (redesign, prancheta 13)
-const BORDER_BY_TYPE = {
+const borderByType = () => ({
     success: COLORS.success,
     error: COLORS.danger,
     warning: COLORS.gold,
     info: COLORS.border,
-};
+});
 
 /**
  * Exibe um aviso (toast) no visual do redesign, substituindo o anterior:
@@ -35,7 +35,7 @@ export function showToast(message, type = "info") {
         containerStyle: {
             borderRadius: 16,
             borderWidth: 1,
-            borderColor: BORDER_BY_TYPE[type] ?? COLORS.border,
+            borderColor: borderByType()[type] ?? COLORS.border,
             marginHorizontal: 20,
             paddingHorizontal: 16,
             paddingVertical: 12,

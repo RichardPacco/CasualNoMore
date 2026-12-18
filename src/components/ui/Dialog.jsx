@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Animated, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import AppText from "./AppText";
 
 /**
@@ -51,7 +52,7 @@ export function DialogIcon({ children, color = COLORS.accent }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     backdrop: {
         flex: 1,
         backgroundColor: "rgba(3, 6, 10, 0.72)",
@@ -74,4 +75,4 @@ const styles = StyleSheet.create({
     message: { textAlign: "center", fontSize: 14, lineHeight: 21, color: COLORS.textSoft },
     actions: { alignSelf: "stretch", marginTop: 8, gap: 10 },
     iconCircle: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
-});
+}));

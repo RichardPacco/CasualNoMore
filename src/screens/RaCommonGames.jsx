@@ -1,17 +1,19 @@
-import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useContext, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getUserCompletionProgress, raMedia, raUserPic, raUserUrl } from "@/src/api/retroachievements";
 import AwardMedal from "@/src/components/AwardMedal";
-import { AppText, ProgressBar, TextField } from "@/src/components/ui";
-import Pressable from "@/src/components/ui/Pressable";
+import FriendHeader from "@/src/components/FriendHeader";
+import { GameSearchField } from "@/src/components/ListControls";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
+import { AppText, ProgressBar } from "@/src/components/ui";
 import { AuthContext } from "@/src/context/AuthContext";
 import { useSettings } from "@/src/context/SettingsContext";
 import { getAllRaGames, getRaFriend, saveRaFriendGames } from "@/src/database/raDb";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { raTitleFlags } from "@/src/platforms/ra/adapter";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { openLink } from "@/src/utils/openLink";
 import { parseRaDate } from "@/src/utils/raDate";
 
@@ -35,7 +37,7 @@ function ProgressLine({ label, pct, award, softcore }) {
         <View style={{ gap: 2 }}>
             <View style={styles.progressRow}>
                 <Text style={styles.progressLabel} numberOfLines={1}>{label}</Text>
-                <ProgressBar value={pct} style={{ flex: 1 }} />
+                <ProgressBar value={pct} height={4} style={{ flex: 1 }} />
                 <Text style={styles.progressPct}>{Math.round(pct)}%</Text>
                 <View style={styles.medalSlot}>{award && <AwardMedal award={award} size={16} />}</View>
             </View>
@@ -90,8 +92,8 @@ const GameRow = memo(function GameRow({ item, mine, friendName }) {
 });
 
 /**
- * Jogos de um amigo do RetroAchievements: cabeçalho com avatar e pontos,
- * seletor "Em comum | Todos do amigo", busca e a lista com o progresso
+ * Jogos de um amigo do RetroAchievements: topo com avatar e pontos, abas
+ * sublinhadas "Em comum | Todos do amigo", busca e a lista com o progresso
  * hardcore dos dois (e as medalhas). Os jogos do amigo ficam salvos no banco:
  * aparecem na hora e são atualizados ao abrir.
  * Recebe pela rota `friendUlid` e `friendUser` (nome, para mostrar na hora).
@@ -161,59 +163,24 @@ export default function RaCommonGames({ route, navigation }) {
     return (
         <View style={styles.screen}>
             <View style={styles.header}>
-                <Pressable
-                    onPress={() => navigation.goBack()}
-                    accessibilityRole="button"
-                    accessibilityLabel={tr("back")}
-                    style={({ pressed }) => [styles.backButton, { opacity: pressed ? 0.8 : 1 }]}
-                >
-                    <Ionicons name="chevron-back" size={22} color={COLORS.text} />
-                </Pressable>
-
                 {/* avatar e nome abrem o perfil da pessoa no RetroAchievements */}
-                <Pressable
-                    onPress={() => openLink(raUserUrl(name))}
-                    accessibilityRole="link"
-                    accessibilityLabel={`${name}, ${tr("viewOnRa")}`}
-                    style={({ pressed }) => [styles.friendRow, { opacity: pressed ? 0.8 : 1 }]}
-                >
-                    <Image source={{ uri: raUserPic(name) }} style={styles.avatar} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                        <AppText variant="title" style={{ fontSize: 26 }} numberOfLines={1}>{name}</AppText>
-                        {games && <AppText variant="muted">{subtitle}</AppText>}
-                    </View>
-                </Pressable>
-
-                <View style={styles.segment} accessibilityRole="tablist" accessibilityLabel={tr("friendGamesFilter")}>
-                    {[
-                        { value: "common", label: tr("friendTabCommon", { count: common.length }) },
-                        { value: "all", label: tr("friendTabAll", { count: visible.length }) },
-                    ].map(opt => {
-                        const on = mode === opt.value;
-                        return (
-                            <Pressable
-                                key={opt.value}
-                                onPress={() => setMode(opt.value)}
-                                accessibilityRole="tab"
-                                accessibilityState={{ selected: on }}
-                                style={[styles.segmentItem, on && styles.segmentItemOn]}
-                            >
-                                <Text style={[styles.segmentLabel, on ? styles.segmentLabelOn : styles.segmentLabelOff]} numberOfLines={1}>
-                                    {opt.label}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
-
-                <TextField
-                    value={query}
-                    onChangeText={setQuery}
-                    placeholder={tr("searchGamesPlaceholder")}
-                    accessibilityLabel={tr("searchGamesPlaceholder")}
-                    returnKeyType="search"
-                    left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
+                <FriendHeader
+                    name={name}
+                    subtitle={games ? subtitle : null}
+                    avatarUri={raUserPic(name)}
+                    onBack={() => navigation.goBack()}
+                    onOpenProfile={() => openLink(raUserUrl(name))}
+                    profileLabel={tr("viewOnRa")}
                 />
+                <UnderlineTabs
+                    tabs={[
+                        { key: "common", label: tr("friendTabCommon"), count: common.length },
+                        { key: "all", label: tr("friendTabAll"), count: visible.length },
+                    ]}
+                    value={mode}
+                    onChange={setMode}
+                />
+                <GameSearchField value={query} onChange={setQuery} />
             </View>
 
             {!games && !error ? (
@@ -242,42 +209,24 @@ export default function RaCommonGames({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
-    header: { paddingHorizontal: 20, paddingTop: 16, gap: 16 },
-    backButton: {
-        width: 44,
-        height: 44,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-        backgroundColor: COLORS.surface,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    friendRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-    avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: COLORS.surface2 },
-    segment: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 14, backgroundColor: COLORS.surface },
-    segmentItem: { flex: 1, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
-    segmentItemOn: { backgroundColor: COLORS.border },
-    segmentLabel: { fontSize: 14 },
-    segmentLabelOn: { fontFamily: FONTS.bodySemibold, color: COLORS.text },
-    segmentLabelOff: { fontFamily: FONTS.bodyMedium, color: COLORS.textSoft },
+    header: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
-    listContent: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 110 },
+    listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
+    // linha com divisória, como a biblioteca (sem cartão)
     row: {
+        paddingVertical: 12,
         flexDirection: "row",
-        alignItems: "center",
+        alignItems: "flex-start",
         gap: 12,
-        padding: 10,
-        marginBottom: 8,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.borderSubtle,
     },
-    icon: { width: 56, height: 56, borderRadius: 10, backgroundColor: COLORS.surface2 },
+    icon: { width: 48, height: 48, borderRadius: 10, backgroundColor: COLORS.surface2 },
     rowBody: { flex: 1, minWidth: 0, gap: 4 },
-    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
-    console: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
+    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, lineHeight: 20, color: COLORS.text },
+    console: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
     progressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     progressLabel: { width: 64, fontFamily: FONTS.bodyMedium, fontSize: 11, color: COLORS.textSoft },
     progressPct: { width: 34, textAlign: "right", fontFamily: FONTS.bodySemibold, fontSize: 11, color: COLORS.textSoft },
@@ -285,4 +234,4 @@ const styles = StyleSheet.create({
     softcore: { marginLeft: 72, fontFamily: FONTS.body, fontSize: 11, color: COLORS.textMuted },
     medalSlot: { width: 16, alignItems: "center" },
     empty: { paddingVertical: 48, alignItems: "center" },
-});
+}));

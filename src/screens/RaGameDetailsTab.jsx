@@ -1,11 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView } from "react-native";
 import { raForumUrl, raGameUrl } from "@/src/api/retroachievements";
-import { Button } from "@/src/components/ui";
+import { DetailSection, InfoRow, LinkRow } from "@/src/components/DetailRows";
 import { useLanguage } from "@/src/i18n/LanguageContext";
-import { COLORS, FONTS } from "@/src/theme/colors";
+import { COLORS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { openLink } from "@/src/utils/openLink";
-
 
 /** Data de lançamento no nível de detalhe que o RA informa (ano, mês ou dia). */
 function releaseText(details) {
@@ -20,10 +19,10 @@ function releaseText(details) {
 }
 
 /**
- * Aba Detalhes de um jogo do RetroAchievements: botões para a página do jogo
- * no RA, o fórum, o guia (quando existem) e a busca no HowLongToBeat; depois
- * blocos com console, lançamento, gênero, publicadora, desenvolvedora e
- * jogadores. O RA não tem descrição do jogo.
+ * Aba Detalhes de um jogo do RetroAchievements, em seções com linhas (padrão
+ * das listas): links primeiro (página no RA, fórum e guia quando existem,
+ * HowLongToBeat), depois informações (console, lançamento, gênero,
+ * jogadores, publicadora, desenvolvedora). O RA não tem descrição do jogo.
  * Props: game (linha do banco, com `name`), details (de useRaGame), loading.
  */
 export default function RaGameDetailsTab({ game, details, loading }) {
@@ -34,87 +33,39 @@ export default function RaGameDetailsTab({ game, details, loading }) {
 
     return (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-            <View style={styles.actions}>
-                <Button
-                    label={tr("viewOnRa")}
-                    onPress={() => openLink(raGameUrl(game.gameId))}
-                    icon={<Ionicons name="open-outline" size={18} color={COLORS.onAccent} />}
-                    accessibilityRole="link"
-                />
-                {(details?.forumTopicId || details?.guideUrl) && (
-                    <View style={styles.actionsRow}>
-                        {details?.forumTopicId && (
-                            <Button
-                                label={tr("forum")}
-                                variant="secondary"
-                                onPress={() => openLink(raForumUrl(details.forumTopicId))}
-                                icon={<Ionicons name="chatbubbles-outline" size={18} color={COLORS.text} />}
-                                accessibilityRole="link"
-                                style={{ flex: 1 }}
-                            />
-                        )}
-                        {details?.guideUrl && (
-                            <Button
-                                label={tr("guide")}
-                                variant="secondary"
-                                onPress={() => openLink(details.guideUrl)}
-                                icon={<Ionicons name="book-outline" size={18} color={COLORS.text} />}
-                                accessibilityRole="link"
-                                style={{ flex: 1 }}
-                            />
-                        )}
-                    </View>
+
+            <DetailSection title={tr("gameLinks")}>
+                <LinkRow icon="trophy-outline" label={tr("viewOnRa")} onPress={() => openLink(raGameUrl(game.gameId))} />
+                {details?.forumTopicId && (
+                    <LinkRow icon="chatbubbles-outline" label={tr("forum")} onPress={() => openLink(raForumUrl(details.forumTopicId))} />
+                )}
+                {details?.guideUrl && (
+                    <LinkRow icon="book-outline" label={tr("guide")} onPress={() => openLink(details.guideUrl)} />
                 )}
                 {/* HowLongToBeat: busca pelo nome, como na Steam */}
-                <Button
-                    label={tr("viewOnHltb")}
-                    variant="secondary"
-                    onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)}
-                    icon={<Ionicons name="time-outline" size={18} color={COLORS.text} />}
-                    accessibilityRole="link"
-                />
-            </View>
+                <LinkRow icon="time-outline" label={tr("viewOnHltb")} onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)} />
+            </DetailSection>
 
-            {loading && !details ? (
-                <ActivityIndicator size="small" color={COLORS.accent} style={{ marginTop: 12 }} />
-            ) : (
-                <View style={styles.grid}>
-                    <StatTile label={tr("console")} value={details?.consoleName ?? game.consoleName} />
-                    <StatTile label={tr("release")} value={releaseText(details)} />
-                    <StatTile label={tr("genre")} value={details?.genre} />
-                    <StatTile label={tr("players")} value={players} />
-                    <StatTile label={tr("publisher")} value={details?.publisher} />
-                    <StatTile label={tr("developer")} value={details?.developer} />
-                </View>
-            )}
+            <DetailSection title={tr("gameInfo")}>
+                {loading && !details ? (
+                    <ActivityIndicator size="small" color={COLORS.accent} style={{ marginVertical: 16 }} />
+                ) : (
+                    <>
+                        <InfoRow label={tr("console")} value={details?.consoleName ?? game.consoleName} />
+                        <InfoRow label={tr("release")} value={releaseText(details)} />
+                        <InfoRow label={tr("genre")} value={details?.genre} />
+                        <InfoRow label={tr("players")} value={players} />
+                        <InfoRow label={tr("publisher")} value={details?.publisher} />
+                        <InfoRow label={tr("developer")} value={details?.developer} />
+                    </>
+                )}
+            </DetailSection>
         </ScrollView>
     );
 }
 
-/** Bloco pequeno de informação (rótulo em caixa alta + valor), meia largura. */
-function StatTile({ label, value }) {
-    return (
-        <View style={styles.tile}>
-            <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
-            <Text style={styles.tileValue} numberOfLines={2}>{value || "—"}</Text>
-        </View>
-    );
-}
-
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     scroll: { flex: 1, backgroundColor: COLORS.bg },
     // espaço no fim para o conteúdo não ficar atrás da tab bar flutuante
-    content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 110, gap: 12 },
-    actions: { gap: 10, marginBottom: 4 },
-    actionsRow: { flexDirection: "row", gap: 10 },
-    grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    tile: { width: "48.8%", padding: 12, borderRadius: 16, backgroundColor: COLORS.surface, gap: 4 },
-    tileLabel: {
-        fontFamily: FONTS.bodySemibold,
-        fontSize: 11,
-        letterSpacing: 1,
-        textTransform: "uppercase",
-        color: COLORS.textMuted,
-    },
-    tileValue: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.text },
-});
+    content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 110, gap: 24 },
+}));

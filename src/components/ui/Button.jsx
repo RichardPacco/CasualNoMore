@@ -1,17 +1,19 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Pressable from "./Pressable";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { withAlpha } from "@/src/theme/theme";
 
-const VARIANTS = {
+// Uma função: as cores mudam com o esquema escolhido
+const variants = () => ({
     // ação principal: azul de destaque com texto escuro
     primary: { bg: COLORS.accent, fg: COLORS.onAccent, border: "transparent" },
     // ação secundária: superfície com borda
     secondary: { bg: COLORS.surface, fg: COLORS.text, border: COLORS.border },
     // ação destrutiva leve (ex.: "Limpar" num menu)
-    danger: { bg: "rgba(248, 113, 113, 0.14)", fg: COLORS.danger, border: "transparent" },
+    danger: { bg: withAlpha(COLORS.danger, 0.14), fg: COLORS.danger, border: "transparent" },
     // confirmação destrutiva (botão cheio, ex.: "Remover" num diálogo)
     dangerSolid: { bg: COLORS.danger, fg: "#1A0606", border: "transparent" },
-};
+});
 
 /**
  * Botão do redesign (48 px de altura, cantos 14).
@@ -28,7 +30,7 @@ export default function Button({
     style,
     ...rest
 }) {
-    const v = VARIANTS[variant] ?? VARIANTS.primary;
+    const v = variants()[variant] ?? variants().primary;
     const inactive = disabled || loading;
 
     return (

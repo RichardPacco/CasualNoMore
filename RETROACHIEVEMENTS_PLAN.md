@@ -623,6 +623,9 @@ Feito (v6.0.0):
 - ✅ Abas sublinhadas (biblioteca do RA, jogos do amigo, amigos do RA) dividem a largura toda
 - ✅ Jogo masterizado no RA: coroa dourada 👑 no lugar da medalha, como no site do RA
 
+#### Ajustes da v6.5.1 ✅
+- ✅ Modo escuro do celular não escurece mais as cores do app: plugin `withNoForceDark` grava `android:forceDarkAllowed=false` no tema (Xiaomi/HyperOS e "forçar modo escuro" escureciam tudo)
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

@@ -3,7 +3,7 @@ export default ({ config }) => {
     ...config,
     name: "CasualNoMore",
     slug: "CasualNoMore",
-    version: "6.5.0",
+    version: "6.5.1",
     orientation: "portrait",
     icon: "./assets/images/app_icon.png",
     scheme: "casualnomore",
@@ -16,7 +16,7 @@ export default ({ config }) => {
     },
     android: {
       package: "com.casualnomore.app",
-      versionCode: 21,
+      versionCode: 22,
       // atualizar o app pelo botão do Perfil (abre o instalador do Android)
       permissions: ["android.permission.REQUEST_INSTALL_PACKAGES"],
       adaptiveIcon: {
@@ -40,6 +40,8 @@ export default ({ config }) => {
       "./plugins/withReleaseSigning",
       // só celulares ARM 64 bits (build mais rápido, APK menor)
       ["./plugins/withArchitectures", { architectures: ["arm64-v8a"] }],
+      // o modo escuro do celular não escurece as cores do app (ele tem os próprios temas)
+      "./plugins/withNoForceDark",
       [
         "expo-splash-screen",
         {

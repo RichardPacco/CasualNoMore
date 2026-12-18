@@ -159,8 +159,10 @@ const styles = themedStyles(() => ({
     metaRow: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
     consoleIcon: { width: 18, height: 18 },
     count: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
-    progress: { alignItems: "flex-end", gap: 2 },
-    progressCompact: { flexDirection: "row", alignItems: "center", gap: 8 },
+    // largura mínima fixa: "32/32" e "108/108" ocupam o mesmo espaço, e as barras
+    // de progresso terminam todas no mesmo ponto
+    progress: { minWidth: 64, alignItems: "flex-end", gap: 2 },
+    progressCompact: { minWidth: 104, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 },
     percent: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.accent },
 
     // --- grade ---

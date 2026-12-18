@@ -611,6 +611,7 @@ Feito (v6.0.0):
 - ✅ Configurações: miniaturas de fundo dividindo a largura toda (4 por linha) e botão "Restaurar cores padrão" (só aparece fora do padrão)
 - ✅ Ordenação nas listas de amigos (`src/utils/friendSort.js`): Steam por jogos em comum (padrão), online primeiro, mais jogos e nome; RA por pontos (padrão), pontos softcore e nome
 - ✅ Tocar num jogo da lista de um amigo abre a tela do jogo (`GameScreen` e comentários entram no stack de Amigos). RA: jogo nunca jogado ganha a linha temporária (`ensureRaGameRow`). Steam: jogo que você não tem abre a tela do jogo só com dados gerais (detalhes da loja, conquistas bloqueadas com a raridade, sem alfinete), sem gravar nada no banco
+- ✅ Listas de jogos: coluna da direita (medalha/% e contagem) com largura mínima fixa, para as barras de progresso terminarem todas no mesmo ponto (cabe até "9999/9999")
 
 ## 6. Textos novos (i18n)
 

@@ -615,6 +615,7 @@ Feito (v6.0.0):
 - ✅ Roda de cores trocada por uma barra de cores (`src/components/ColorBar.jsx`) na largura toda, com o mesmo comportamento (aplica ao soltar, trava a rolagem durante o arraste)
 - ✅ Destaque branco (`ACCENTS.white`), numa bolinha ao lado da barra: branco nos fundos escuros; no claro vira quase preto e se chama "Preto" (`light` e `lightLabel` do preset). As miniaturas de fundo mostram o destaque como ele fica em cada fundo
 - ✅ Novo padrão: destaque branco com fundo Preto (splash em `#000000`); Preto e Claro abrem a lista de fundos
+- ✅ Jogo 100% na biblioteca: barra de progresso em degradê dourado com um reflexo de luz passando a cada ~3 s (`ProgressBar` com `shine`; sem o reflexo com "reduzir movimento")
 
 ## 6. Textos novos (i18n)
 

@@ -93,7 +93,7 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, variant = "c
                     {subtitleLine}
                     {hasAchievements && (
                         <>
-                            {progressBars && <ProgressBar value={percent} height={6} style={{ marginTop: 4 }} />}
+                            {progressBars && <ProgressBar value={percent} height={6} shine style={{ marginTop: 4 }} />}
                             <Text style={styles.count} numberOfLines={1}>{`${unlocked}/${total} · ${Math.round(percent)}%`}</Text>
                         </>
                     )}
@@ -127,7 +127,8 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, variant = "c
                     {medal && !medalAsProgress && medal}
                 </View>
                 {!compact && subtitleLine}
-                {progressBars && hasAchievements && <ProgressBar value={percent} height={3} style={{ marginTop: 3 }} />}
+                {/* jogo completo: barra dourada com um reflexo passando */}
+                {progressBars && hasAchievements && <ProgressBar value={percent} height={3} shine style={{ marginTop: 3 }} />}
             </View>
             {hasAchievements && (
                 <View style={[styles.progress, compact && styles.progressCompact]}>

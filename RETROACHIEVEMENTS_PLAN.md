@@ -584,7 +584,7 @@ Passos:
 6. Testes (`tests/theme.test.js`): paleta de cada esquema, `withAlpha`, troca refaz os estilos registrados, esquema inválido salvo cai no padrão, leitura do kv-store falhando não quebra. No emulador: trocar cada cor e fundo, conferir Biblioteca, jogo, conquistas, amigos, perfil, login, painéis e tab bar; reabrir o app e ver a cor salva.
 
 Ampliação (depois do primeiro corte):
-- **Roda de cores** (`src/components/ColorWheel.jsx`, com `react-native-svg`): anel de 72 fatias já nas cores que o app vai usar; tocar ou arrastar escolhe o tom, que só se aplica ao soltar (durante o arraste só o centro e o marcador mudam, e a rolagem da tela fica travada). (Depois os atalhos das 4 cores prontas saíram: só a roda.) O esquema guarda `accent` como chave de `ACCENTS` **ou** número do tom (0–359); `hueColors(tom)` gera destaque (HSL 90%/66%) e tom forte (80%/50%).
+- **Roda de cores** (depois trocada pela barra de cores, `src/components/ColorBar.jsx`; antes `ColorWheel.jsx`, com `react-native-svg`): anel de 72 fatias já nas cores que o app vai usar; tocar ou arrastar escolhe o tom, que só se aplica ao soltar (durante o arraste só o centro e o marcador mudam, e a rolagem da tela fica travada). (Depois os atalhos das 4 cores prontas saíram: só a roda.) O esquema guarda `accent` como chave de `ACCENTS` **ou** número do tom (0–359); `hueColors(tom)` gera destaque (HSL 90%/66%) e tom forte (80%/50%).
 - **7 fundos**: Noite, Preto, Grafite, Marinho, Ameixa, Floresta, Café, mostrados como miniaturas (fundo, um cartão e a cor de destaque atual).
 - ✅ **Fundo Claro**: textos, raridades, dourado, verde e vermelho mais escuros (sobrescritos em `bg.colors`); o destaque escurece (`hueColors(tom, true)`) e as 4 cores prontas viram o tom equivalente. Barra de status e ícones da barra de navegação seguem o fundo. Cores lidas na hora de usar (raridade, medalha, RA no Perfil) para não ficarem presas ao tema anterior
 
@@ -605,6 +605,23 @@ Feito (v6.0.0):
 - ✅ Perfil e Configurações sem cards, com o título fixo no topo
 - ✅ Tempo de mastery em "Quero jogar" virou um controle deslizante de duas alças (`MASTERY_STOPS`, `inTimeRange`)
 - Pendente aceito: a barra de navegação do Android fica preta enquanto um painel está aberto
+
+#### Ajustes depois da v6.0.0 ✅ (v6.5.0)
+- ✅ Listas de jogos (Steam e RA) sem a setinha de detalhes: segurar a linha atualiza o jogo; fixar/desfixar só na tela do jogo (a lista mostra o alfinete e a seção de fixados). "Quero jogar" mantém a setinha
+- ✅ Configurações: miniaturas de fundo dividindo a largura toda (4 por linha) e botão "Restaurar cores padrão" (só aparece fora do padrão)
+- ✅ Ordenação nas listas de amigos (`src/utils/friendSort.js`): Steam por jogos em comum (padrão), online primeiro, mais jogos e nome; RA por pontos (padrão), pontos softcore e nome
+- ✅ Tocar num jogo da lista de um amigo abre a tela do jogo (`GameScreen` e comentários entram no stack de Amigos). RA: jogo nunca jogado ganha a linha temporária (`ensureRaGameRow`). Steam: jogo que você não tem abre a tela do jogo só com dados gerais (detalhes da loja, conquistas bloqueadas com a raridade, sem alfinete), sem gravar nada no banco
+- ✅ Listas de jogos: coluna da direita (medalha/% e contagem) com largura mínima fixa, para as barras de progresso terminarem todas no mesmo ponto (cabe até "9999/9999")
+- ✅ Roda de cores trocada por uma barra de cores (`src/components/ColorBar.jsx`) na largura toda, com o mesmo comportamento (aplica ao soltar, trava a rolagem durante o arraste)
+- ✅ Destaque branco (`ACCENTS.white`), numa bolinha ao lado da barra: branco nos fundos escuros; no claro vira quase preto e se chama "Preto" (`light` e `lightLabel` do preset). As miniaturas de fundo mostram o destaque como ele fica em cada fundo
+- ✅ Novo padrão: destaque branco com fundo Preto (splash em `#000000`); Preto e Claro abrem a lista de fundos
+- ✅ Jogo 100% na biblioteca: barra de progresso em degradê dourado com um reflexo de luz passando a cada ~3 s (`ProgressBar` com `shine`; sem o reflexo com "reduzir movimento")
+- ✅ Segurar um card: o fundo enche na cor de destaque até disparar (`useHoldFill`; cards de jogo, contas do login e "Quero jogar"), começando depois de 120 ms para não piscar ao rolar
+- ✅ Sem botão de atualizar no topo das listas: puxar atualiza a biblioteca (Steam: depois os jogos recentes e fixados; RA: tudo). Indicador do puxar virou uma barra fina que enche com o puxão, com "Atualizando..."
+- ✅ RetroAchievements: segurar um card atualiza só aquele jogo (GetGameInfoAndUserProgress)
+- ✅ "Quero jogar": "Estatísticas dos jogos" no lugar de "Tempos de mastery"; segurar um card atualiza as estatísticas dele (`refreshGameStats`); botão "Me surpreenda"
+- ✅ Abas sublinhadas (biblioteca do RA, jogos do amigo, amigos do RA) dividem a largura toda
+- ✅ Jogo masterizado no RA: coroa dourada 👑 no lugar da medalha, como no site do RA
 
 ## 6. Textos novos (i18n)
 

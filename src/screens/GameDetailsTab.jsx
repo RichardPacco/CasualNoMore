@@ -65,7 +65,8 @@ export default function GameDetailsTab({ game }) {
                 const details = await getGameStoreDetails(game.appid);
                 if (cancelled) return;
                 setGameDetail(details);
-                if (details && steamId) {
+                // jogo que você não tem: só mostra (não há linha no banco)
+                if (details && steamId && !game.notOwned) {
                     // Atualiza só os detalhes. Não usa a cópia do jogo da rota (pode estar
                     // desatualizada) nem muda a coluna lang, que vale para schema/conquistas.
                     await updateGameDetails(steamId, game.appid, details, currentLang);

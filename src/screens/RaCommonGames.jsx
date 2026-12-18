@@ -1,5 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
-import { memo, useContext, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getUserCompletionProgress, raMedia, raUserPic, raUserUrl } from "@/src/api/retroachievements";
 import AwardMedal from "@/src/components/AwardMedal";
@@ -7,9 +7,10 @@ import FriendHeader from "@/src/components/FriendHeader";
 import { GameSearchField } from "@/src/components/ListControls";
 import UnderlineTabs from "@/src/components/UnderlineTabs";
 import { AppText, ProgressBar } from "@/src/components/ui";
+import Pressable from "@/src/components/ui/Pressable";
 import { AuthContext } from "@/src/context/AuthContext";
 import { useSettings } from "@/src/context/SettingsContext";
-import { getAllRaGames, getRaFriend, saveRaFriendGames } from "@/src/database/raDb";
+import { ensureRaGameRow, getAllRaGames, getRaFriend, saveRaFriendGames } from "@/src/database/raDb";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { raTitleFlags } from "@/src/platforms/ra/adapter";
 import { COLORS, FONTS } from "@/src/theme/colors";
@@ -56,14 +57,19 @@ function softcoreText(awarded, awardedHardcore, total, tr) {
     return tr("softcoreProgress", { n: Math.min(all, total), total });
 }
 
-/** Linha de um jogo do amigo: ícone, nome, console e o progresso dos dois. */
-const GameRow = memo(function GameRow({ item, mine, friendName }) {
+/** Linha de um jogo do amigo: ícone, nome, console e o progresso dos dois. Tocar chama `onPress(item)`. */
+const GameRow = memo(function GameRow({ item, mine, friendName, onPress }) {
     const { t: tr } = useLanguage();
     const friend = progressOf(item.NumAwardedHardcore, item.MaxPossible, item.HighestAwardKind);
     const me = mine ? progressOf(mine.numAwardedHardcore, mine.maxPossible, mine.highestAwardKind) : null;
 
     return (
-        <View style={styles.row}>
+        <Pressable
+            onPress={() => onPress(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.Title}, ${item.ConsoleName}`}
+            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.75 : 1 }]}
+        >
             <Image source={{ uri: raMedia(item.ImageIcon) }} style={styles.icon} />
             <View style={styles.rowBody}>
                 <Text style={styles.name} numberOfLines={1}>{item.Title}</Text>
@@ -87,7 +93,7 @@ const GameRow = memo(function GameRow({ item, mine, friendName }) {
                     </>
                 )}
             </View>
-        </View>
+        </Pressable>
     );
 });
 
@@ -157,6 +163,26 @@ export default function RaCommonGames({ route, navigation }) {
     }, [mode, visible, common, query]);
 
     const name = friend?.user || friendUser || tr("friendFallback");
+
+    /**
+     * Abre a tela do jogo. Um jogo que você nunca jogou ganha uma linha
+     * temporária no banco (como em "Quero jogar"), para a tela conseguir abri-lo.
+     */
+    const openGame = useCallback(async (item) => {
+        const id = Number(item.GameID);
+        const inLibrary = mine.has(id);
+        if (!inLibrary && myUlid) {
+            await ensureRaGameRow(myUlid, {
+                gameId: id,
+                title: item.Title,
+                consoleId: Number(item.ConsoleID),
+                consoleName: item.ConsoleName,
+                imageIcon: item.ImageIcon,
+                maxPossible: Number(item.MaxPossible) || 0,
+            });
+        }
+        navigation.navigate("GameScreen", { platform: "ra", id, notInLibrary: !inLibrary });
+    }, [mine, myUlid, navigation]);
     const pointsText = friend?.points ? tr("points", { n: Number(friend.points).toLocaleString() }) : null;
     const subtitle = [tr("raGamesCount", { count: visible.length }), pointsText].filter(Boolean).join(" · ");
 
@@ -173,6 +199,7 @@ export default function RaCommonGames({ route, navigation }) {
                     profileLabel={tr("viewOnRa")}
                 />
                 <UnderlineTabs
+                    stretch
                     tabs={[
                         { key: "common", label: tr("friendTabCommon"), count: common.length },
                         { key: "all", label: tr("friendTabAll"), count: visible.length },
@@ -194,7 +221,7 @@ export default function RaCommonGames({ route, navigation }) {
                     keyboardShouldPersistTaps="handled"
                     extraData={mine}
                     renderItem={({ item }) => (
-                        <GameRow item={item} mine={mine.get(Number(item.GameID))} friendName={name} />
+                        <GameRow item={item} mine={mine.get(Number(item.GameID))} friendName={name} onPress={openGame} />
                     )}
                     ListEmptyComponent={
                         <View style={styles.empty}>

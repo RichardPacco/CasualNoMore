@@ -38,10 +38,12 @@ export function mergeAchievements(schema, playerAchievements, globalPerc, fullDe
  * Fontes secundárias falham silenciosamente; mas se o estado de desbloqueio
  * (getPlayerAchievements) falhar, lança erro — senão o merge mostraria tudo
  * como "não conquistado" e o caller gravaria esse dado falso como "done".
+ * `owned: false` (jogo que você não tem): não busca seu progresso, e todas
+ * aparecem bloqueadas, com a raridade global.
  */
-export async function fetchAndMergeAchievements(appid, steamId, schema) {
+export async function fetchAndMergeAchievements(appid, steamId, schema, { owned = true } = {}) {
     const [playerAchievements, globalPerc, gameAchievements] = await Promise.all([
-        getPlayerAchievements(appid, steamId).catch(() => null),
+        owned ? getPlayerAchievements(appid, steamId).catch(() => null) : null,
         GetGlobalAchievementsPercentagesForApp(appid).catch(() => null),
         getGameAchievements(appid).catch(() => null),
     ]);
@@ -51,7 +53,7 @@ export async function fetchAndMergeAchievements(appid, steamId, schema) {
     // gravaria esse dado como "done". Jogos sem conquistas (ex: Dota 2) retornam
     // vazio e são tratados normalmente.
     const hasSchemaAchievements = Array.isArray(schema) && schema.length > 0;
-    if (hasSchemaAchievements && !(playerAchievements?.achievements?.length > 0)) {
+    if (owned && hasSchemaAchievements && !(playerAchievements?.achievements?.length > 0)) {
         throw new Error(`fetchAndMergeAchievements: player achievements indisponíveis (${appid})`);
     }
 

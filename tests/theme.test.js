@@ -22,14 +22,14 @@ function open(saved) {
 }
 
 test("abre no padrão e com a escolha salva; o que não existe volta para o padrão", () => {
-    assert.deepEqual(open().theme.getScheme(), { accent: "blue", background: "night" });
+    assert.deepEqual(open().theme.getScheme(), { accent: "white", background: "black" });
     const saved = open(JSON.stringify({ accent: "pink", background: "black" }));
     assert.deepEqual(saved.theme.getScheme(), { accent: "pink", background: "black" });
     assert.equal(saved.colors.accent, "#F472B6");
     assert.equal(saved.colors.bg, "#000000");
-    assert.deepEqual(open(JSON.stringify({ accent: "laranja", background: 3 })).theme.getScheme(), { accent: "blue", background: "night" });
-    assert.deepEqual(open("{não é json").theme.getScheme(), { accent: "blue", background: "night" });
-    assert.deepEqual(open("quebra").theme.getScheme(), { accent: "blue", background: "night" });
+    assert.deepEqual(open(JSON.stringify({ accent: "laranja", background: 3 })).theme.getScheme(), { accent: "white", background: "black" });
+    assert.deepEqual(open("{não é json").theme.getScheme(), { accent: "white", background: "black" });
+    assert.deepEqual(open("quebra").theme.getScheme(), { accent: "white", background: "black" });
 });
 
 test("toda cor e todo fundo têm nome traduzido e as mesmas chaves", () => {
@@ -41,6 +41,7 @@ test("toda cor e todo fundo têm nome traduzido e as mesmas chaves", () => {
         assert.match(a.accent, /^#[0-9A-F]{6}$/i, id);
         assert.match(a.strong, /^#[0-9A-F]{6}$/i, id);
         assert.ok(texts[a.label]?.pt && texts[a.label]?.en, `${id}: tradução ${a.label}`);
+        if (a.lightLabel) assert.ok(texts[a.lightLabel]?.pt && texts[a.lightLabel]?.en, `${id}: tradução ${a.lightLabel}`);
     }
     for (const [id, b] of Object.entries(theme.BACKGROUNDS)) {
         for (const k of theme.SURFACE_KEYS) assert.match(b[k] ?? "", /^#[0-9A-F]{6}$/i, `${id}.${k}`);
@@ -57,14 +58,14 @@ test("trocar refaz os estilos, salva, avisa e guarda para onde voltar", () => {
     theme.setScheme({ accent: "mint" }, { returnTo: "/(tabs)/SettingsStack" });
     assert.equal(styles, sameObject);
     assert.equal(styles.box.borderColor, "#2DD4BF");
-    assert.equal(styles.box.backgroundColor, "#0A0E15");
+    assert.equal(styles.box.backgroundColor, "#000000");
     assert.equal(colors.accentSoft, "rgba(45, 212, 191, 0.14)");
-    assert.deepEqual(JSON.parse(storage.get("@color_scheme")), { accent: "mint", background: "night" });
+    assert.deepEqual(JSON.parse(storage.get("@color_scheme")), { accent: "mint", background: "black" });
     assert.equal(theme.consumeReturnTo(), "/(tabs)/SettingsStack");
     assert.equal(theme.consumeReturnTo(), null);
 
-    theme.setScheme({ background: "black" });
-    assert.equal(styles.box.backgroundColor, "#000000");
+    theme.setScheme({ background: "night" });
+    assert.equal(styles.box.backgroundColor, "#0A0E15");
     assert.equal(styles.box.borderColor, "#2DD4BF");
 });
 
@@ -86,8 +87,8 @@ test("roda de cores: tom livre vira cor, é salvo e volta ao abrir", () => {
     // fora da faixa dá a volta; o que não é número nem cor pronta volta para o padrão
     assert.equal(theme.normalizeScheme({ accent: 400.4 }).accent, 40);
     assert.equal(theme.normalizeScheme({ accent: -30 }).accent, 330);
-    assert.equal(theme.normalizeScheme({ accent: NaN }).accent, "blue");
-    assert.equal(theme.normalizeScheme({ accent: "200" }).accent, "blue");
+    assert.equal(theme.normalizeScheme({ accent: NaN }).accent, "white");
+    assert.equal(theme.normalizeScheme({ accent: "200" }).accent, "white");
 });
 
 test("hueOf das cores prontas", () => {
@@ -117,4 +118,14 @@ test("fundo claro: texto escuro, destaque mais escuro, e voltar ao escuro restau
     assert.equal(colors.text, darkText);
     assert.equal(colors.gold, "#FFB300");
     assert.equal(colors.accent, theme.hueColors(120).accent);
+});
+
+test("cor branca: branca no fundo escuro e preta (com nome próprio) no claro, sem perder o texto sobre ela", () => {
+    const { theme, colors } = open();
+    theme.setScheme({ accent: "white" });
+    assert.equal(theme.getScheme().accent, "white");
+    assert.equal(colors.accent, theme.ACCENTS.white.accent);
+    theme.setScheme({ background: "light" });
+    assert.equal(colors.accent, theme.ACCENTS.white.light.accent);
+    assert.equal(colors.onAccent, "#FFFFFF");
 });

@@ -3,19 +3,20 @@ export default ({ config }) => {
     ...config,
     name: "CasualNoMore",
     slug: "CasualNoMore",
-    version: "6.0.0",
+    version: "6.5.0",
     orientation: "portrait",
     icon: "./assets/images/app_icon.png",
     scheme: "casualnomore",
     userInterfaceStyle: "dark",
-    backgroundColor: "#0A0E15",
+    // fundo padrão (Preto): a abertura já na cor do app
+    backgroundColor: "#000000",
     newArchEnabled: true,
     ios: {
       supportsTablet: true,
     },
     android: {
       package: "com.casualnomore.app",
-      versionCode: 20,
+      versionCode: 21,
       // atualizar o app pelo botão do Perfil (abre o instalador do Android)
       permissions: ["android.permission.REQUEST_INSTALL_PACKAGES"],
       adaptiveIcon: {
@@ -45,7 +46,7 @@ export default ({ config }) => {
           image: "./assets/images/app_icon.png",
           imageWidth: 160,
           resizeMode: "contain",
-          backgroundColor: "#0A0E15",
+          backgroundColor: "#000000",
         },
       ],
     ],

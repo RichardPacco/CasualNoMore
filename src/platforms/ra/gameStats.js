@@ -7,7 +7,8 @@ import { getRaGameStats, saveRaGameStats } from "@/src/database/raDb";
  * RetroPoints, perdíveis, conquista mais rara; ver getGameProgression), uma
  * requisição por jogo, guardadas no aparelho. Ao entrar na tela "Quero
  * jogar", busca só os jogos que ainda não têm dados (useFetchMissingStats);
- * os já salvos só são atualizados pelo botão, todos de uma vez.
+ * os já salvos são atualizados pelo botão (todos de uma vez) ou segurando o
+ * card de um jogo (só ele, refreshGameStats).
  *
  * O estado fica fora do React para a busca continuar se a tela for fechada.
  * Cada jogo é salvo assim que chega: parar ou fechar o app não perde nada.
@@ -100,6 +101,8 @@ export async function fetchGameStats(gameIds) {
     if (current !== run) return;
 
     stats = new Map(state.stats);
+    // um jogo atualizado à parte (refreshGameStats) entra também nesta cópia
+    run.stats = stats;
     const age = (id) => stats.get(id)?.syncedAt ?? 0;
     queue = [...gameIds].sort((a, b) => age(a) - age(b));
     const publish = () => {
@@ -139,6 +142,29 @@ export async function fetchGameStats(gameIds) {
 
     // um jogo novo que falhou fica sem dados e é buscado na próxima entrada
     run.stop();
+}
+
+/**
+ * Atualiza as estatísticas de um jogo só (segurar o card). Não espera a busca
+ * de todos: roda à parte. Retorna true se deu certo. Limpar o banco no meio
+ * (resetGameStats) descarta o resultado.
+ */
+export async function refreshGameStats(gameId) {
+    try {
+        await loadStats();
+        const mine = loading;
+        const gameStats = { ...(await getGameProgression(gameId)), syncedAt: Date.now() };
+        if (loading !== mine) return false;
+        await saveRaGameStats(gameId, gameStats);
+        if (loading !== mine) return false;
+        // a busca de todos, se estiver rodando, republica a cópia dela: entra lá também
+        current?.stats?.set(gameId, gameStats);
+        setState({ stats: new Map(state.stats).set(gameId, gameStats) });
+        return true;
+    } catch (err) {
+        console.warn("[gameStats] atualizar jogo falhou", gameId, err?.message);
+        return false;
+    }
 }
 
 /** Estado das estatísticas (lê o banco na primeira vez). */

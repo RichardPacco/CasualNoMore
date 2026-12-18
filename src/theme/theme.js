@@ -18,7 +18,7 @@ import { COLORS } from "./colors";
 
 /**
  * Cores de destaque prontas. `strong`: tom mais forte, para fundos de botões e
- * medalhas. Além delas, a roda de cores escolhe qualquer tom: aí o esquema
+ * medalhas. Além delas, a barra de cores escolhe qualquer tom: aí o esquema
  * guarda o número do tom (0–359) e as cores saem de `hueColors`.
  */
 export const ACCENTS = {
@@ -26,6 +26,13 @@ export const ACCENTS = {
     purple: { label: "accentPurple", accent: "#A78BFA", strong: "#8B5CF6" },
     pink: { label: "accentPink", accent: "#F472B6", strong: "#EC4899" },
     mint: { label: "accentMint", accent: "#2DD4BF", strong: "#14B8A6" },
+    // neutro: branco no fundo escuro; no claro (onde branco some) vira quase preto.
+    // `light`: as cores prontas para o fundo claro, no lugar do tom escurecido;
+    // `lightLabel`: o nome dela lá
+    white: {
+        label: "accentWhite", accent: "#F1F5F9", strong: "#CBD5E1",
+        light: { accent: "#1E293B", strong: "#0F172A" }, lightLabel: "accentBlack",
+    },
 };
 
 /**
@@ -33,17 +40,32 @@ export const ACCENTS = {
  * Um fundo claro tem `light: true` e `colors`: as outras cores que ele troca
  * (texto, dourado, raridades...); o que não estiver ali fica como no tema
  * escuro (colors.js). No claro, a cor de destaque escurece (ver palette).
+ * A ordem aqui é a das miniaturas nas Configurações: Preto e Claro primeiro.
  */
 export const BACKGROUNDS = {
-    night: {
-        label: "backgroundNight",
-        bg: "#0A0E15", surface: "#121823", surface2: "#1A2230",
-        tabBar: "#161D29", border: "#253042", borderSubtle: "#1F2836",
-    },
     black: {
         label: "backgroundBlack",
         bg: "#000000", surface: "#0D1015", surface2: "#151920",
         tabBar: "#0D1015", border: "#222833", borderSubtle: "#161A21",
+    },
+    light: {
+        label: "backgroundLight",
+        bg: "#F4F6FA", surface: "#FFFFFF", surface2: "#EAEEF4",
+        tabBar: "#FFFFFF", border: "#D3DAE4", borderSubtle: "#E3E8EF",
+        light: true,
+        colors: {
+            text: "#0F172A", textSoft: "#334155", textMuted: "#5B6778",
+            onAccent: "#FFFFFF", switchThumb: "#FFFFFF",
+            // tons mais escuros: os do escuro somem no branco
+            gold: "#C27A00", warning: "#C27A00", success: "#15803D", danger: "#DC2626", error: "#DC2626",
+            rarityCommon: "#64748B", rarityUncommon: "#15803D", rarityRare: "#2563EB",
+            rarityEpic: "#9333EA", rarityLegendary: "#C27A00", rarityPearlescent: "#0E7490",
+        },
+    },
+    night: {
+        label: "backgroundNight",
+        bg: "#0A0E15", surface: "#121823", surface2: "#1A2230",
+        tabBar: "#161D29", border: "#253042", borderSubtle: "#1F2836",
     },
     graphite: {
         label: "backgroundGraphite",
@@ -70,26 +92,12 @@ export const BACKGROUNDS = {
         bg: "#14100D", surface: "#1E1814", surface2: "#28201B",
         tabBar: "#221B16", border: "#3A2F27", borderSubtle: "#30271F",
     },
-    light: {
-        label: "backgroundLight",
-        bg: "#F4F6FA", surface: "#FFFFFF", surface2: "#EAEEF4",
-        tabBar: "#FFFFFF", border: "#D3DAE4", borderSubtle: "#E3E8EF",
-        light: true,
-        colors: {
-            text: "#0F172A", textSoft: "#334155", textMuted: "#5B6778",
-            onAccent: "#FFFFFF", switchThumb: "#FFFFFF",
-            // tons mais escuros: os do escuro somem no branco
-            gold: "#C27A00", warning: "#C27A00", success: "#15803D", danger: "#DC2626", error: "#DC2626",
-            rarityCommon: "#64748B", rarityUncommon: "#15803D", rarityRare: "#2563EB",
-            rarityEpic: "#9333EA", rarityLegendary: "#C27A00", rarityPearlescent: "#0E7490",
-        },
-    },
 };
 
 /** As chaves de superfície que todo fundo define. */
 export const SURFACE_KEYS = ["bg", "surface", "surface2", "tabBar", "border", "borderSubtle"];
 
-export const DEFAULT_SCHEME = { accent: "blue", background: "night" };
+export const DEFAULT_SCHEME = { accent: "white", background: "black" };
 const STORAGE_KEY = "@color_scheme";
 
 /** "#RRGGBB" com transparência: "rgba(r, g, b, a)". */
@@ -106,7 +114,7 @@ function hslToHex(h, s, l) {
 }
 
 /**
- * Cores de destaque de um tom da roda (0–359): claras o bastante para o fundo
+ * Cores de destaque de um tom da barra (0–359): claras o bastante para o fundo
  * escuro ou, com `light`, escuras o bastante para o claro.
  */
 export function hueColors(hue, light = false) {
@@ -122,7 +130,7 @@ function saturationOf(hex) {
     return max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
 }
 
-/** O tom (0–359) de uma cor "#RRGGBB", para pôr o marcador da roda no lugar. */
+/** O tom (0–359) de uma cor "#RRGGBB", para pôr o marcador da barra no lugar. */
 export function hueOf(hex) {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
     const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
@@ -132,13 +140,14 @@ export function hueOf(hex) {
 }
 
 /**
- * Cores de destaque do esquema: de uma cor pronta ou de um tom da roda. No
+ * Cores de destaque do esquema: de uma cor pronta ou de um tom da barra. No
  * fundo claro, a cor pronta vira o mesmo tom, mais escuro.
  */
 export function accentColors(accent, light = false) {
     if (typeof accent === "number") return hueColors(accent, light);
     const preset = ACCENTS[accent];
     if (!light) return preset;
+    if (preset.light) return preset.light;
     const hue = hueOf(preset.accent);
     const sat = Math.min(0.8, saturationOf(preset.accent));
     return { accent: hslToHex(hue, sat, 0.42), strong: hslToHex(hue, sat, 0.36) };
@@ -207,10 +216,10 @@ export function themedStyles(build) {
     return styles;
 }
 
-/** Esquema atual: { accent, background }; accent = chave de ACCENTS ou tom da roda (número). */
+/** Esquema atual: { accent, background }; accent = chave de ACCENTS ou tom da barra (número). */
 export const getScheme = () => current;
 
-/** O esquema atual tem fundo claro? (barra de status, roda de cores) */
+/** O esquema atual tem fundo claro? (barra de status, barra de cores) */
 export const isLightScheme = () => isLight(current);
 
 // Para onde voltar quando o app redesenhar depois de uma troca (ver app/index.jsx)

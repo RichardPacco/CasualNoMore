@@ -53,11 +53,12 @@ function openScreen(raDb) {
         "@/src/components/GameStatsBar": component(none),
         "@/src/components/LibraryTopBar": component((props) => { env.top = props; return null; }),
         "@/src/components/ListControls": { ActiveFilters: none, GameSearchField: none, SortLine: none },
-        "@/src/components/PullToRefresh": component(pass),
+        "@/src/components/PullToRefresh": component((props) => { env.pull = props; return props.children ?? null; }),
         "@/src/components/RadioSheet": component(none),
         "@/src/components/ScrollTopButton": { ...component(none), SCROLL_TOP_OFFSET: 400 },
         "@/src/components/ui": { AppText: none, Button: none },
         "@/src/components/ui/Pressable": component(none),
+        "@/src/components/ui/useHoldFill": component(() => ({ handlers: {}, fill: null })),
         "@/src/context/AuthContext": { AuthContext },
         "@/src/context/LibraryCountContext": { useLibraryCount: () => ({ count: 86 }) },
         "@/src/context/SettingsContext": { useSettings: () => ({ settings: {}, updateSettings: none }) },
@@ -109,7 +110,7 @@ test("Quero jogar: tela", { skip }, async (t) => {
         const env = openScreen(raDb);
         await sleep(40);
         env.list = async () => { await sleep(80); return { results: [item(1), item(11)] }; };
-        env.top.refresh.onPress();
+        env.pull.onRefresh();
         await sleep(10);
         env.account(null);
         await sleep(10);
@@ -126,7 +127,7 @@ test("Quero jogar: tela", { skip }, async (t) => {
         const env = openScreen(raDb);
         await sleep(40);
         env.list = async () => { await sleep(60); return { results: [item(1)] }; };
-        env.top.refresh.onPress();
+        env.pull.onRefresh();
         env.leave();
         await db.clearDB();
         await sleep(100);
@@ -169,7 +170,7 @@ test("Quero jogar: tela", { skip }, async (t) => {
         const env = openScreen(raDb);
         await sleep(40);
         env.list = async () => ({ results: [item(3), item(1), item(2), item(1)] });
-        env.top.refresh.onPress();
+        env.pull.onRefresh();
         await sleep(40);
         assert.deepEqual(env.ids(), [1, 2, 3]);
         const before = env.changes;

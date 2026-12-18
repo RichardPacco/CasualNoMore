@@ -9,8 +9,8 @@ import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
 
 /**
- * Faixa dos tempos de mastery (e das outras estatísticas, que vêm juntas) da
- * tela "Quero jogar": quantos jogos já têm o dado salvo, o andamento da busca
+ * Faixa das estatísticas dos jogos (tempos de mastery e de zerar, jogadores,
+ * perdíveis...) da tela "Quero jogar": quantos jogos já têm o dado salvo, o andamento da busca
  * e o botão de atualizar todos / parar.
  * Props: gameIds (jogos da lista que têm conquistas); onlyWhenNeeded: some
  * quando está tudo salvo e nada está sendo buscado.
@@ -25,24 +25,24 @@ export default function GameStatsBar({ gameIds, onlyWhenNeeded = false }) {
     const complete = saved === gameIds.length;
     if (onlyWhenNeeded && complete && !running && !error) return null;
     const n = (v) => v.toLocaleString();
-    const status = running ? tr("masteryTimesProgress", { done: n(done), total: n(total) })
-        : error ? tr(error === "key" ? "masteryTimesKeyError" : "masteryTimesStopped")
-            : complete ? tr("masteryTimesComplete", { total: n(saved) })
-                : tr("masteryTimesSaved", { done: n(saved), total: n(gameIds.length) });
-    const action = tr(running ? "masteryTimesStop" : "masteryTimesRefresh");
+    const status = running ? tr("gameStatsProgress", { done: n(done), total: n(total) })
+        : error ? tr(error === "key" ? "gameStatsKeyError" : "gameStatsStopped")
+            : complete ? tr("gameStatsComplete", { total: n(saved) })
+                : tr("gameStatsSaved", { done: n(saved), total: n(gameIds.length) });
+    const action = tr(running ? "gameStatsStop" : "gameStatsRefresh");
 
     return (
         <View style={styles.box}>
             <View style={styles.row}>
                 <Ionicons name="time-outline" size={20} color={COLORS.gold} />
                 <View style={styles.texts}>
-                    <Text style={styles.title}>{tr("masteryTimes")}</Text>
+                    <Text style={styles.title}>{tr("gameStats")}</Text>
                     <Text style={[styles.status, !running && error && styles.error]}>{status}</Text>
                 </View>
                 <Pressable
                     onPress={() => (running ? stopGameStats() : fetchGameStats(gameIds))}
                     accessibilityRole="button"
-                    accessibilityLabel={`${action}: ${tr("masteryTimes")}`}
+                    accessibilityLabel={`${action}: ${tr("gameStats")}`}
                     style={({ pressed }) => [styles.button, { opacity: pressed ? 0.8 : 1 }]}
                 >
                     <Text style={styles.buttonText}>{action}</Text>

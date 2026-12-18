@@ -81,7 +81,7 @@ export default function GameList({ navigation, route }) {
     const {
         platforms, active, setActive,
         games, loading, progress, syncing, refreshingRecent, error, turbo, toggleTurbo,
-        reload, refreshRecent, refreshGame, togglePin, reloadGame, wantToPlayCount, reloadWantToPlay,
+        reload, refreshRecent, refreshGame, reloadGame, wantToPlayCount, reloadWantToPlay,
     } = useLibrary();
     // o que a biblioteca da plataforma ativa oferece (filtros, ordenações, turbo...)
     const libraryOptions = getPlatform(active).library;
@@ -137,10 +137,6 @@ export default function GameList({ navigation, route }) {
     const firstActive = useRef(active);
     if (active !== firstActive.current) switched.current = true;
 
-    // jogo com os detalhes abertos (um por vez)
-    const [expandedKey, setExpandedKey] = useState(null);
-    const toggleDetails = useCallback((game) => setExpandedKey(k => (k === game.key ? null : game.key)), []);
-
     // Modo de exibição da lista: "compact" (sem imagem), "card" ou "grid"
     // (2 colunas). Fica salvo no aparelho; se a leitura falhar, usa "card".
     const [viewMode, setViewModeState] = useState("card");
@@ -193,10 +189,7 @@ export default function GameList({ navigation, route }) {
                     navigation={navigation}
                     onOpen={openGame}
                     onLongPress={refreshGame}
-                    onTogglePin={togglePin}
                     variant={viewMode}
-                    expanded={item.key === expandedKey}
-                    onToggleDetails={toggleDetails}
                 />
             );
             if (viewMode !== "grid") return card;
@@ -207,7 +200,7 @@ export default function GameList({ navigation, route }) {
                 </View>
             );
         },
-        [navigation, openGame, refreshGame, togglePin, viewMode, expandedKey, toggleDetails]
+        [navigation, openGame, refreshGame, viewMode]
     );
 
     const filterOptions = useMemo(() => [
@@ -444,10 +437,7 @@ export default function GameList({ navigation, route }) {
                 navigation={navigation}
                 onOpen={openGame}
                 onLongPress={refreshGame}
-                onTogglePin={togglePin}
                 variant={viewMode}
-                expanded={g.key === expandedKey}
-                onToggleDetails={toggleDetails}
             />
         );
         // na grade, cada card ocupa meia largura (ver styles.sectionGrid)

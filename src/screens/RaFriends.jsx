@@ -4,7 +4,8 @@ import { memo, useCallback, useContext, useEffect, useMemo, useState } from "rea
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getUsersFollowingMe, getUsersIFollow, raUserPic } from "@/src/api/retroachievements";
 import PullToRefresh from "@/src/components/PullToRefresh";
-import { GameSearchField } from "@/src/components/ListControls";
+import { GameSearchField, SortLine } from "@/src/components/ListControls";
+import RadioSheet from "@/src/components/RadioSheet";
 import UnderlineTabs from "@/src/components/UnderlineTabs";
 import { AppText, Button } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
@@ -14,6 +15,7 @@ import useStaleGuard from "@/src/hooks/useStaleGuard";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
+import { FRIEND_SORT_LABELS, RA_FRIEND_SORTS, sortRaFriends } from "@/src/utils/friendSort";
 
 /**
  * Junta "seguindo" e "seguidores" numa lista só, por ULID, marcando a
@@ -85,6 +87,8 @@ export default function RaFriends({ navigation }) {
     const [error, setError] = useState(false);
     const [relation, setRelation] = useState("following");
     const [query, setQuery] = useState("");
+    const [sort, setSort] = useState(RA_FRIEND_SORTS[0]);
+    const [sortVisible, setSortVisible] = useState(false);
     const startRequest = useStaleGuard(ulid);
 
     /** Busca as duas listas no RA e grava no banco. */
@@ -134,10 +138,12 @@ export default function RaFriends({ navigation }) {
 
     const shown = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return list
+        const found = list
             .filter(f => relation === "following" ? f.following : f.follower)
             .filter(f => !q || f.user.toLowerCase().includes(q));
-    }, [list, relation, query]);
+        return sortRaFriends(found, sort);
+    }, [list, relation, query, sort]);
+    const sortLabel = tr(FRIEND_SORT_LABELS[sort]);
 
     const openFriend = useCallback((friend) => {
         navigation.navigate("RaCommonGames", { friendUlid: friend.ulid, friendUser: friend.user });
@@ -155,6 +161,12 @@ export default function RaFriends({ navigation }) {
                     onChange={setRelation}
                 />
                 <GameSearchField value={query} onChange={setQuery} placeholder={tr("searchFriendsPlaceholder")} />
+                <SortLine
+                    label={sortLabel}
+                    dir={sort === "name" ? "asc" : "desc"}
+                    onPress={() => setSortVisible(true)}
+                    accessibilityLabel={tr("sortButton", { sort: sortLabel })}
+                />
             </View>
 
             {loading ? (
@@ -178,6 +190,15 @@ export default function RaFriends({ navigation }) {
                     />
                 </PullToRefresh>
             )}
+
+            <RadioSheet
+                visible={sortVisible}
+                onClose={() => setSortVisible(false)}
+                title={tr("sortTitle")}
+                options={RA_FRIEND_SORTS.map(value => ({ value, label: tr(FRIEND_SORT_LABELS[value]) }))}
+                selected={sort}
+                onSelect={setSort}
+            />
         </View>
     );
 }

@@ -1,7 +1,7 @@
 import { getUserCompletionProgress, getUserRecentlyPlayedGames, getUserWantToPlayList } from "@/src/api/retroachievements";
 import {
     countWantToPlay, deleteRaGamesNotPresent, getAllRaGames, getRaGame,
-    saveRaProgressBatch, saveRaRecentlyPlayed, saveWantToPlay, toggleRaPin,
+    saveRaProgressBatch, saveRaRecentlyPlayed, saveWantToPlay,
 } from "@/src/database/raDb";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { toWantToPlayRows } from "./adapter";
@@ -132,14 +132,6 @@ export default function useRaLibrary(account) {
         if (ulid) setWantToPlayCount(await countWantToPlay(ulid));
     }, [ulid]);
 
-    /** Fixa/desfixa um jogo. */
-    const togglePin = useCallback(async (gameId) => {
-        if (!ulid) return;
-        const pinned = await toggleRaPin(ulid, gameId);
-        setRows(prev => prev.map(g => g.gameId === gameId ? { ...g, pinned } : g));
-        showToast(pinned ? tr("gamePinned") : tr("gameUnpinned"), "success");
-    }, [ulid, tr]);
-
     /**
      * Toque longo no card / botão de atualizar: no RA sincronizar a biblioteca
      * inteira custa poucas chamadas, então atualiza tudo.
@@ -177,7 +169,6 @@ export default function useRaLibrary(account) {
         reload: manualReload,
         refreshRecent: refreshGame,
         refreshGame,
-        togglePin,
         reloadGame,
         reloadWantToPlay,
     };

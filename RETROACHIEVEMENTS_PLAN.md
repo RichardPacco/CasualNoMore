@@ -606,6 +606,12 @@ Feito (v6.0.0):
 - ✅ Tempo de mastery em "Quero jogar" virou um controle deslizante de duas alças (`MASTERY_STOPS`, `inTimeRange`)
 - Pendente aceito: a barra de navegação do Android fica preta enquanto um painel está aberto
 
+#### Ajustes depois da v6.0.0 ✅
+- ✅ Listas de jogos (Steam e RA) sem a setinha de detalhes: segurar a linha atualiza o jogo; fixar/desfixar só na tela do jogo (a lista mostra o alfinete e a seção de fixados). "Quero jogar" mantém a setinha
+- ✅ Configurações: miniaturas de fundo dividindo a largura toda (4 por linha) e botão "Restaurar cores padrão" (só aparece fora do padrão)
+- ✅ Ordenação nas listas de amigos (`src/utils/friendSort.js`): Steam por jogos em comum (padrão), online primeiro, mais jogos e nome; RA por pontos (padrão), pontos softcore e nome
+- ✅ Tocar num jogo da lista de um amigo abre a tela do jogo (`GameScreen` e comentários entram no stack de Amigos). RA: jogo nunca jogado ganha a linha temporária (`ensureRaGameRow`). Steam: jogo que você não tem abre a loja (próximo passo: abrir a tela do jogo também)
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

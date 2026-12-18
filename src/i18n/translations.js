@@ -4,6 +4,7 @@ export const translations = {
     tabFriends: { pt: "Amigos", en: "Friends" },
     tabSettings: { pt: "Configurações", en: "Settings" },
     settingsAppearance: { pt: "Aparência", en: "Appearance" },
+    restoreDefaultColors: { pt: "Restaurar cores padrão", en: "Restore default colors" },
     accentColor: { pt: "Cor de destaque", en: "Accent color" },
     backgroundColor: { pt: "Fundo", en: "Background" },
     accentBlue: { pt: "Azul", en: "Blue" },
@@ -144,6 +145,10 @@ export const translations = {
     searchingFriends: { pt: "Buscando {current}/{total} amigos…", en: "Searching {current}/{total} friends…" },
     loadingFriends: { pt: "Carregando {current}/{total}", en: "Loading {current}/{total}" },
     sortTitle: { pt: "Ordenar por", en: "Sort by" },
+    friendSortCommon: { pt: "Jogos em comum", en: "Games in common" },
+    friendSortOnline: { pt: "Online primeiro", en: "Online first" },
+    friendSortGames: { pt: "Mais jogos", en: "Most games" },
+    friendSortSoftcore: { pt: "Pontos softcore", en: "Softcore points" },
 
 
     // --- game card ---
@@ -364,9 +369,6 @@ export const translations = {
     myGames: { pt: "Meus jogos", en: "My games" },
     removeFilter: { pt: "Tirar filtro: {filter}", en: "Remove filter: {filter}" },
     gameMoreInfo: { pt: "Detalhes de {name}", en: "Details of {name}" },
-    pinShort: { pt: "Fixar", en: "Pin" },
-    unpinShort: { pt: "Desfixar", en: "Unpin" },
-    refreshShort: { pt: "Atualizar", en: "Refresh" },
     refreshList: { pt: "Atualizar lista", en: "Refresh list" },
     filtersTitle: { pt: "Filtros", en: "Filters" },
     metricMastery: { pt: "Mastery", en: "Mastery" },

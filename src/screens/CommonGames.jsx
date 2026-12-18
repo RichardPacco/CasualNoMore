@@ -1,11 +1,12 @@
 import { FlashList } from "@shopify/flash-list";
-import { memo, useContext, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getStoreAssets } from "@/src/api/steam";
 import FriendHeader from "@/src/components/FriendHeader";
 import { GameSearchField } from "@/src/components/ListControls";
 import UnderlineTabs from "@/src/components/UnderlineTabs";
 import { AppText, ProgressBar } from "@/src/components/ui";
+import Pressable from "@/src/components/ui/Pressable";
 import { AuthContext } from "@/src/context/AuthContext";
 import { getGamesProgress, loadFriend } from "@/src/database/db";
 import { useImageCdnFallback } from "@/src/hooks/useImageCdnFallback";
@@ -22,8 +23,9 @@ const placeholderImage = require("../../assets/images/placeholder_gamelist.jpg")
  * Linha de um jogo do amigo (com divisória, como a biblioteca): cápsula, nome
  * e, se você também tem o jogo com conquistas, o seu progresso à direita. `capsuleUrl` = URL da loja (com
  * hash, funciona para jogos novos), quando já buscada; senão CDNs antigos.
+ * Tocar chama `onPress(item)`.
  */
-function GameRowComponent({ item, capsuleUrl, mine }) {
+function GameRowComponent({ item, capsuleUrl, mine, onPress }) {
     const { t: tr } = useLanguage();
     const candidates = imageCandidates(capsuleUrl, fb => capsuleUri(item.appid, fb));
     const { stage, onError } = useImageCdnFallback(
@@ -35,7 +37,12 @@ function GameRowComponent({ item, capsuleUrl, mine }) {
     const complete = pct === 100;
 
     return (
-        <View style={styles.row}>
+        <Pressable
+            onPress={() => onPress(item)}
+            accessibilityRole="button"
+            accessibilityLabel={item.name}
+            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.75 : 1 }]}
+        >
             <Image
                 source={stage >= candidates.length ? placeholderImage : { uri: candidates[stage] }}
                 onError={onError}
@@ -53,7 +60,7 @@ function GameRowComponent({ item, capsuleUrl, mine }) {
                     <Text style={styles.you}>{`${mine.unlocked}/${mine.total} · ${tr("you").toLowerCase()}`}</Text>
                 </View>
             )}
-        </View>
+        </Pressable>
     );
 }
 
@@ -89,6 +96,14 @@ export default function CommonGames({ route, navigation }) {
     const commonGames = useMemo(() => friend?.commonGames || [], [friend]);
     const allGames = useMemo(() => friend?.games?.games || [], [friend]);
     const games = mode === "all" ? allGames : commonGames;
+    // jogos que você também tem (estão na sua biblioteca)
+    const ownedIds = useMemo(() => new Set(commonGames.map(g => g.appid)), [commonGames]);
+
+    /** Seu jogo abre a tela do jogo; um que você não tem, a página na loja da Steam. */
+    const openGame = useCallback((item) => {
+        if (ownedIds.has(item.appid)) navigation.navigate("GameScreen", { platform: "steam", id: item.appid });
+        else openLink(`https://store.steampowered.com/app/${item.appid}`);
+    }, [ownedIds, navigation]);
 
     const friendName = friend?.profile?.personaname || tr("friendFallback");
     const status = personaStatus(friend?.profile?.personastate, tr);
@@ -165,6 +180,7 @@ export default function CommonGames({ route, navigation }) {
                         item={item}
                         capsuleUrl={assets.get(item.appid)?.capsuleUrl}
                         mine={myProgress.get(item.appid)}
+                        onPress={openGame}
                     />
                 )}
                 ListEmptyComponent={

@@ -1,6 +1,7 @@
 import { getFriendList, getOwnedGames, getPlayerSummary } from "@/src/api/steam";
 import LibraryTopBar from "@/src/components/LibraryTopBar";
-import { GameSearchField } from "@/src/components/ListControls";
+import { GameSearchField, SortLine } from "@/src/components/ListControls";
+import RadioSheet from "@/src/components/RadioSheet";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import RaFriends from "@/src/screens/RaFriends";
 import { AppText, ProgressBar } from "@/src/components/ui";
@@ -10,6 +11,7 @@ import { getPlatform } from "@/src/platforms";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
+import { FRIEND_SORT_LABELS, sortSteamFriends, STEAM_FRIEND_SORTS } from "@/src/utils/friendSort";
 import { personaStatus } from "@/src/utils/personaStatus";
 import { Ionicons } from "@expo/vector-icons";
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -129,6 +131,8 @@ export default function Friends({ navigation }) {
     const [progress, setProgress] = useState({ current: 0, total: 0 });
     const [friendListError, setFriendListError] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const [sort, setSort] = useState(STEAM_FRIEND_SORTS[0]);
+    const [sortVisible, setSortVisible] = useState(false);
 
     const cancelledRef = useRef(false);
     const myGamesRef = useRef([]);
@@ -301,9 +305,10 @@ export default function Friends({ navigation }) {
 
     const filteredFriends = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return friends;
-        return friends.filter(f => (f.profile?.personaname || "").toLowerCase().includes(q));
-    }, [friends, searchQuery]);
+        const found = q ? friends.filter(f => (f.profile?.personaname || "").toLowerCase().includes(q)) : friends;
+        return sortSteamFriends(found, sort);
+    }, [friends, searchQuery, sort]);
+    const sortLabel = tr(FRIEND_SORT_LABELS[sort]);
 
     const syncing = progress.current < progress.total;
 
@@ -344,6 +349,12 @@ export default function Friends({ navigation }) {
             {topBar}
             <View style={styles.header}>
                 <GameSearchField value={searchQuery} onChange={setSearchQuery} placeholder={tr("searchFriendsPlaceholder")} />
+                <SortLine
+                    label={sortLabel}
+                    dir={sort === "name" ? "asc" : "desc"}
+                    onPress={() => setSortVisible(true)}
+                    accessibilityLabel={tr("sortButton", { sort: sortLabel })}
+                />
             </View>
 
             {loading && friends.length === 0 ? (
@@ -394,6 +405,15 @@ export default function Friends({ navigation }) {
                     />
                 </PullToRefresh>
             )}
+
+            <RadioSheet
+                visible={sortVisible}
+                onClose={() => setSortVisible(false)}
+                title={tr("sortTitle")}
+                options={STEAM_FRIEND_SORTS.map(value => ({ value, label: tr(FRIEND_SORT_LABELS[value]) }))}
+                selected={sort}
+                onSelect={setSort}
+            />
         </View>
     );
 }

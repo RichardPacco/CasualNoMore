@@ -13,7 +13,7 @@ import { AuthContext } from "@/src/context/AuthContext";
 import { useSettings } from "@/src/context/SettingsContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
-import { ACCENTS, BACKGROUNDS, hueOf, themedStyles, useAppScheme } from "@/src/theme/theme";
+import { ACCENTS, BACKGROUNDS, DEFAULT_SCHEME, hueOf, themedStyles, useAppScheme } from "@/src/theme/theme";
 
 /**
  * Configurações do app, por seção: aparência (cor de destaque e fundo, as
@@ -35,6 +35,7 @@ export default function Settings() {
     const pickScheme = (part) => setScheme(part, { returnTo: "/(tabs)/SettingsStack" });
     // cor pronta: o marcador da roda fica no tom dela
     const wheelHue = typeof scheme.accent === "number" ? scheme.accent : hueOf(ACCENTS[scheme.accent].accent);
+    const isDefaultScheme = scheme.accent === DEFAULT_SCHEME.accent && scheme.background === DEFAULT_SCHEME.background;
     // arrastar na roda não pode rolar a tela
     const [scrollEnabled, setScrollEnabled] = useState(true);
 
@@ -101,6 +102,17 @@ export default function Settings() {
                             })}
                         </View>
                     </View>
+                    {/* só aparece quando algo mudou */}
+                    {!isDefaultScheme && (
+                        <Pressable
+                            onPress={() => pickScheme({ ...DEFAULT_SCHEME })}
+                            accessibilityRole="button"
+                            style={({ pressed }) => [styles.restore, { opacity: pressed ? 0.7 : 1 }]}
+                        >
+                            <Ionicons name="refresh" size={16} color={COLORS.accent} />
+                            <Text style={styles.restoreText}>{tr("restoreDefaultColors")}</Text>
+                        </Pressable>
+                    )}
                 </Section>
 
                 <Section title={tr("settingsGeneral")}>
@@ -223,11 +235,14 @@ const styles = themedStyles(() => ({
     blockHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
     value: { fontFamily: FONTS.bodyMedium, fontSize: 14, color: COLORS.textMuted },
     wheel: { alignItems: "center", paddingTop: 4 },
+    restore: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 12 },
+    restoreText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.accent },
     hint: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted, textAlign: "center" },
     tileLabel: { fontFamily: FONTS.bodyMedium, fontSize: 12, color: COLORS.textMuted },
-    tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-    tileButton: { width: 64, alignItems: "center", gap: 6 },
-    tile: { width: 56, height: 44, borderRadius: 12, borderWidth: 2, padding: 6, justifyContent: "flex-end" },
+    // 4 por linha, dividindo a largura toda
+    tiles: { flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 14 },
+    tileButton: { flexGrow: 1, flexBasis: "22%", alignItems: "center", gap: 6 },
+    tile: { width: "100%", height: 52, borderRadius: 12, borderWidth: 2, padding: 6, justifyContent: "flex-end" },
     tileCard: { height: 14, borderRadius: 4, justifyContent: "center", paddingHorizontal: 4 },
     tileDot: { width: 6, height: 6, borderRadius: 3 },
     label: { flexShrink: 1, fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },

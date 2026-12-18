@@ -51,15 +51,14 @@ export default function useLibrary() {
     // ---------- ações pela plataforma do jogo ----------
     // Os callbacks dependem só das funções (estáveis) de cada plataforma,
     // para o GameCard (memo) não re-renderizar.
-    const { refreshGame: steamRefresh, togglePin: steamPin, reloadGame: steamReload } = steam;
-    const { refreshGame: raRefresh, togglePin: raPin, reloadGame: raReload } = ra;
+    const { refreshGame: steamRefresh, reloadGame: steamReload } = steam;
+    const { refreshGame: raRefresh, reloadGame: raReload } = ra;
     const byPlatform = useMemo(() => ({
-        steam: { refreshGame: steamRefresh, togglePin: steamPin, reloadGame: steamReload },
-        ra: { refreshGame: raRefresh, togglePin: raPin, reloadGame: raReload },
-    }), [steamRefresh, steamPin, steamReload, raRefresh, raPin, raReload]);
+        steam: { refreshGame: steamRefresh, reloadGame: steamReload },
+        ra: { refreshGame: raRefresh, reloadGame: raReload },
+    }), [steamRefresh, steamReload, raRefresh, raReload]);
 
     const refreshGame = useCallback((game) => byPlatform[game.platform]?.refreshGame(game.id), [byPlatform]);
-    const togglePin = useCallback((game) => byPlatform[game.platform]?.togglePin(game.id), [byPlatform]);
     const reloadGame = useCallback((game) => byPlatform[game.platform]?.reloadGame(game.id), [byPlatform]);
 
     const isRa = active === "ra";
@@ -79,7 +78,6 @@ export default function useLibrary() {
         reload: isRa ? ra.reload : steam.reload,
         refreshRecent: isRa ? ra.refreshRecent : steam.refreshRecent,
         refreshGame,
-        togglePin,
         reloadGame,
         // RA: quantos jogos na lista "Quero jogar" (a tela própria lê a lista)
         wantToPlayCount: ra.wantToPlayCount,

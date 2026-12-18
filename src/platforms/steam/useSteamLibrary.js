@@ -1,5 +1,5 @@
 import { getOwnedGames, GetSchemaForGame, getStoreAssets } from "@/src/api/steam";
-import { deleteGamesNotOwned, getAllGames, getGame, getPinnedAppIds, parseJson, saveGame, saveGamesBatch, togglePin as dbTogglePin } from "@/src/database/db";
+import { deleteGamesNotOwned, getAllGames, getGame, getPinnedAppIds, parseJson, saveGame, saveGamesBatch } from "@/src/database/db";
 import useStaleGuard from "@/src/hooks/useStaleGuard";
 import { getLanguageStore } from "@/src/i18n/langStore";
 import { useLanguage } from "@/src/i18n/LanguageContext";
@@ -181,17 +181,6 @@ export default function useSteamLibrary(steamId) {
             showToast(tr("gameRefreshFailed"), "error");
         }
     }, [steamId, forceRefreshGame, tr, startRequest]);
-
-    /**
-     * Alterna o estado pinned de um jogo (fixar/desfixar).
-     */
-    const togglePin = useCallback(async (appid) => {
-        const newPinned = await dbTogglePin(steamId, appid);
-        setGames(prev => prev.map(g =>
-            g.appid === appid ? { ...g, pinned: newPinned } : g
-        ));
-        showToast(newPinned ? tr("gamePinned") : tr("gameUnpinned"), "success");
-    }, [steamId, tr]);
 
     /**
      * Relê um jogo do banco (ex.: ao voltar da GameScreen, que pode ter salvo
@@ -458,7 +447,6 @@ export default function useSteamLibrary(steamId) {
         reload,
         refreshRecent,
         refreshGame,
-        togglePin,
         reloadGame,
     };
 }

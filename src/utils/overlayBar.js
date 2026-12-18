@@ -1,16 +1,24 @@
-let overlayOpen = false;
+// Quantos painéis estão abertos: com algum, a tab bar flutuante se esconde.
+// É uma contagem porque as telas montadas ao mesmo tempo têm cada uma os seus.
+let openCount = 0;
 const listeners = new Set();
 
-/** Define se o overlay está aberto e notifica os inscritos. */
-export function setOverlayOpen(open) {
-    if (overlayOpen === open) return;
-    overlayOpen = open;
-    listeners.forEach((cb) => cb(open));
+/** Avisa que um painel abriu. Retorna a função para avisar que ele fechou. */
+export function openOverlay() {
+    let open = true;
+    openCount++;
+    listeners.forEach((cb) => cb());
+    return () => {
+        if (!open) return;
+        open = false;
+        openCount--;
+        listeners.forEach((cb) => cb());
+    };
 }
 
-/** Retorna se o overlay está aberto. */
+/** Retorna se há algum painel aberto. */
 export function getOverlayOpen() {
-    return overlayOpen;
+    return openCount > 0;
 }
 
 /** Inscreve um callback nas mudanças do overlay e retorna a função de remoção. */

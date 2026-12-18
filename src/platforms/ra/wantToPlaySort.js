@@ -1,4 +1,6 @@
-/** Ordenações e faixas de tempo da tela "Quero jogar" (RaWantToPlay). */
+import { compareText } from "@/src/utils/compareText";
+
+/** Ordenações e filtro de tempo da tela "Quero jogar" (RaWantToPlay). */
 
 // Ordenações: rótulo e direção padrão ("asc" = menor/A primeiro)
 export const SORTS = {
@@ -16,21 +18,35 @@ export const SORTS = {
     rarest: { label: "sortRarest", dir: "desc" },
 };
 
-// Faixas do filtro de tempo de mastery, em horas (min incluso, max não)
-export const TIME_RANGES = [
-    { value: "upTo5", min: 0, max: 5 },
-    { value: "5to10", min: 5, max: 10 },
-    { value: "10to25", min: 10, max: 25 },
-    { value: "25to50", min: 25, max: 50 },
-    { value: "over50", min: 50, max: Infinity },
-];
+/**
+ * Pontos do controle deslizante de tempo de mastery, em horas: mais juntos
+ * no começo (onde está a maioria dos jogos). O último (Infinity) é "sem
+ * limite". A faixa escolhida é { min, max } com dois desses valores.
+ */
+export const MASTERY_STOPS = [0, 1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 75, 100, Infinity];
+export const ANY_TIME = { min: 0, max: Infinity };
 
-/** Faixa de tempo de mastery do jogo, ou null sem o dado. */
-export function timeRangeOf(entry) {
+/** Faixa sem limite nenhum (= não filtra). */
+export const isAnyTime = (range) => !range || (range.min === 0 && range.max === Infinity);
+
+/**
+ * O jogo está na faixa de tempo (min e max inclusos)? Sem limite, todos
+ * passam; com limite, jogos sem o dado ficam de fora.
+ */
+export function inTimeRange(entry, range) {
+    if (isAnyTime(range)) return true;
     const seconds = entry.stats?.masterySeconds;
-    if (!seconds) return null;
+    if (!seconds) return false;
     const hours = seconds / 3600;
-    return TIME_RANGES.find(r => hours >= r.min && hours < r.max).value;
+    return hours >= range.min && hours <= range.max;
+}
+
+/** Texto da faixa: "Qualquer", "Até 10 h", "Mais de 20 h" ou "5 a 10 h". */
+export function timeRangeLabel(range, tr) {
+    if (isAnyTime(range)) return tr("timeAny");
+    if (range.min === 0) return tr("timeUpTo", { n: range.max });
+    if (range.max === Infinity) return tr("timeOver", { n: range.min });
+    return tr("timeBetween", { min: range.min, max: range.max });
 }
 
 /**
@@ -39,7 +55,7 @@ export function timeRangeOf(entry) {
  */
 export function sortEntries(list, type, dir) {
     const sign = dir === "desc" ? -1 : 1;
-    const byName = (a, b) => a.name.localeCompare(b.name);
+    const byName = (a, b) => compareText(a.name, b.name);
     const value = {
         achievements: e => e.achievements,
         points: e => e.points,
@@ -54,7 +70,7 @@ export function sortEntries(list, type, dir) {
     return [...list].sort((a, b) => {
         let diff;
         if (type === "name") diff = byName(a, b);
-        else if (type === "console") diff = (a.consoleName || "").localeCompare(b.consoleName || "");
+        else if (type === "console") diff = compareText(a.consoleName || "", b.consoleName || "");
         else {
             const va = value(a) ?? null, vb = value(b) ?? null;
             if (va === null || vb === null) {

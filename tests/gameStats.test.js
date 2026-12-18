@@ -33,13 +33,13 @@ function setup({ saved = [], api = async () => ({ players: 1 }), save = async ()
     });
     Object.assign(env, stats);
 
-    const Screen = ({ ids }) => { stats.useFetchMissingStats(ids); return null; };
+    const Screen = ({ ids, visit }) => { stats.useFetchMissingStats(ids, visit); return null; };
     const Observer = () => { env.state = stats.useGameStats(); return null; };
     mount(Observer, {});
     /** Abre a tela "Quero jogar" com esses jogos. */
-    env.enter = (ids) => {
-        const view = mount(Screen, { ids });
-        return { leave: view.unmount, show: (next) => view.update({ ids: next }) };
+    env.enter = (ids, visit) => {
+        const view = mount(Screen, { ids, visit });
+        return { leave: view.unmount, show: (next, nextVisit = visit) => view.update({ ids: next, visit: nextVisit }) };
     };
     /** Espera a busca andar `n` requisições. */
     env.untilCalls = async (n) => { while (env.calls.length < n) await sleep(1); };
@@ -64,6 +64,7 @@ const savedGames = (n) => range(n).map(id => [id, { syncedAt: 1 }]);
 test("ao entrar, busca só os jogos sem dados, no máximo 2 ao mesmo tempo", async () => {
     const env = setup({ saved: savedGames(2) });
     env.enter(range(6));
+    await env.untilCalls(1);
     await env.untilIdle();
     assert.deepEqual([...env.calls].sort(), [3, 4, 5, 6]);
     assert.equal(env.maxInFlight, 2);
@@ -223,4 +224,28 @@ test("falha do banco não é falha de conexão", { todo: "hoje aparece como falh
     env.enter(range(20));
     await env.untilIdle();
     assert.notEqual(env.state.error, "connection");
+});
+
+test("tela que continua montada: preparada em segundo plano não busca; cada visita recomeça", async () => {
+    const env = setup();
+    const screen = env.enter(range(40), null);
+    await sleep(60);
+    assert.equal(env.calls.length, 0);
+
+    screen.show(range(40), 1); // entrou
+    await env.untilCalls(10);
+    env.stopGameStats();
+    await env.assertQuiet();
+    screen.show(range(40), 1); // mesma visita: Parar continua valendo
+    await env.assertQuiet();
+
+    screen.show(range(40), 2); // saiu e entrou de novo
+    await env.untilIdle();
+    assert.equal(env.db.size, 40);
+
+    screen.show(range(45), null); // fora da aba, a lista cresceu (ex.: mostrar hacks)
+    await env.assertQuiet();
+    screen.show(range(45), 3);
+    await env.untilIdle();
+    assert.equal(env.db.size, 45);
 });

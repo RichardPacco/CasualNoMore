@@ -1,5 +1,6 @@
-import { StyleSheet, Text } from "react-native";
+import { Text } from "react-native";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Texto com a tipografia do redesign. `variant`:
@@ -21,7 +22,7 @@ export default function AppText({ variant = "body", color, style, children, ...r
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     title: { fontFamily: FONTS.display, fontSize: 30, letterSpacing: -0.5, color: COLORS.text },
     subtitle: { fontFamily: FONTS.displaySemibold, fontSize: 20, color: COLORS.text },
     itemName: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
@@ -35,4 +36,4 @@ const styles = StyleSheet.create({
         color: COLORS.textMuted,
     },
     stat: { fontFamily: FONTS.display, fontSize: 28, color: COLORS.text },
-});
+}));

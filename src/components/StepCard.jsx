@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Card de um passo do login. `state`:
@@ -40,7 +41,7 @@ export default function StepCard({ number, title, state, children }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     stepCard: {
         padding: 16,
         borderRadius: 20,
@@ -52,4 +53,4 @@ const styles = StyleSheet.create({
     stepBadge: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
     stepNumber: { fontFamily: FONTS.bodySemibold, fontSize: 14 },
     stepTitle: { flex: 1, fontFamily: FONTS.bodySemibold, fontSize: 16, color: COLORS.text },
-});
+}));

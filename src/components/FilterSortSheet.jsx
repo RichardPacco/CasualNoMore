@@ -1,32 +1,36 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
-import { Animated, BackHandler, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Animated, BackHandler, ScrollView, StyleSheet, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import RangeSlider from "@/src/components/RangeSlider";
+import { OptionRow, ToggleRow } from "@/src/components/SheetRows";
 import { AppText, Button } from "@/src/components/ui";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
-import { setOverlayOpen } from "@/src/utils/overlayBar";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
+import { openOverlay } from "@/src/utils/overlayBar";
 
 const HIDDEN_OFFSET = 700; // deslocamento do painel fechado (fora da tela)
 
 /**
- * Painel "Filtrar e ordenar" (redesign, prancheta 05): junta o filtro e a
- * ordenação num só painel inferior. As escolhas ficam num rascunho e só valem
- * ao tocar em "Ver N jogos"; "Limpar" volta para os padrões.
+ * Painel inferior de filtros. As escolhas ficam num rascunho e só valem ao
+ * tocar em "Ver N jogos"; "Limpar" volta para os padrões.
  *
  * Props: visible, onClose, filterOptions [{label,value}], counts {value: n},
- * filter, sortOptions [{label,value}], sort, onApply({ filter, sort, console }),
- * defaultFilter, defaultSort, filterTitle (título da seção de filtro).
- * Sem `sortOptions` ou `filterOptions` (lista vazia), a seção não aparece;
- * a contagem do botão usa então `counts.all` (ou `computeCounts(...).all`).
+ * filter, onApply({ filter, console }), defaultFilter, filterTitle (título da
+ * seção de filtro).
  * Opcionais (biblioteca do RA):
  * - consoleOptions [{label,value,count}] + consoleValue: filtro de console,
  *   também no rascunho (null = todos);
  * - computeCounts(consoleId): contagens dos filtros para o console do
  *   rascunho (senão usa `counts`);
+ * - range { title, count, value [baixo, alto], labelOf(índice), label([baixo, alto]) }:
+ *   faixa num controle deslizante (ex.: tempo de mastery), também no rascunho;
+ *   com ela, `computeTotal(consoleId, faixa)` dá o número de "Ver N jogos";
  * - toggles [{key,label,value,onChange}]: preferências que valem na hora
- *   (ex.: esconder hacks), fora do rascunho.
+ *   (ex.: esconder hacks), fora do rascunho;
+ * - top e extra: conteúdo da tela no
+ *   começo e no fim do painel.
  */
 export default function FilterSortSheet({
     visible,
@@ -35,37 +39,38 @@ export default function FilterSortSheet({
     filterTitle,
     counts = {},
     filter,
-    sortOptions,
-    sort,
     onApply,
     defaultFilter = "all",
-    defaultSort = "recentPlaytime",
     consoleOptions = null,
     consoleValue = null,
     computeCounts = null,
     toggles = null,
+    range = null,
+    computeTotal = null,
+    top = null,
+    extra = null,
 }) {
     const { t } = useLanguage();
-    const insets = useSafeAreaInsets();
     const anim = useRef(new Animated.Value(HIDDEN_OFFSET)).current;
     const closingRef = useRef(false);
 
     const [draftFilter, setDraftFilter] = useState(filter);
-    const [draftSort, setDraftSort] = useState(sort);
     const [draftConsole, setDraftConsole] = useState(consoleValue);
+    const [draftRange, setDraftRange] = useState(range?.value ?? null);
+    // arrastar o controle deslizante não pode rolar o painel
+    const [scrollEnabled, setScrollEnabled] = useState(true);
 
     // Esconde a tab bar enquanto o painel está aberto
     useEffect(() => {
-        setOverlayOpen(visible);
-        return () => setOverlayOpen(false);
+        if (visible) return openOverlay();
     }, [visible]);
 
     // Ao abrir: rascunho = valores atuais, e anima a entrada
     useEffect(() => {
         if (!visible) return;
         setDraftFilter(filter);
-        setDraftSort(sort);
         setDraftConsole(consoleValue);
+        setDraftRange(range?.value ?? null);
         closingRef.current = false;
         anim.setValue(HIDDEN_OFFSET);
         Animated.timing(anim, { toValue: 0, duration: 250, useNativeDriver: true }).start();
@@ -96,31 +101,35 @@ export default function FilterSortSheet({
     if (!visible) return null;
 
     const apply = () => {
-        onApply({ filter: draftFilter, sort: draftSort, console: draftConsole });
+        onApply({ filter: draftFilter, console: draftConsole, range: draftRange });
         close();
     };
 
     const reset = () => {
         setDraftFilter(defaultFilter);
-        setDraftSort(defaultSort);
         setDraftConsole(null);
+        if (range) setDraftRange([0, range.count - 1]);
     };
 
     // contagens do console do rascunho, quando a tela sabe calculá-las
     const draftCounts = computeCounts ? computeCounts(draftConsole) : counts;
-    const resultCount = draftCounts[draftFilter] ?? 0;
+    const resultCount = range && computeTotal
+        ? computeTotal(draftConsole, draftRange)
+        : draftCounts[draftFilter] ?? 0;
 
     return (
         <>
             <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t("close")} />
+            {/* a janela termina acima da barra do sistema (edgeToEdgeEnabled: false):
+                somar insets.bottom deixava um vão vazio no fim do painel */}
             <Animated.View
                 accessibilityViewIsModal
-                style={[styles.sheet, { paddingBottom: 24 + insets.bottom, transform: [{ translateY: anim }] }]}
+                style={[styles.sheet, { paddingBottom: 16, transform: [{ translateY: anim }] }]}
             >
                 <View style={styles.handle} />
 
                 <View style={styles.header}>
-                    <AppText variant="subtitle" style={{ fontSize: 22 }}>{t("filterSortTitle")}</AppText>
+                    <AppText variant="subtitle" style={{ fontSize: 22 }}>{t("filtersTitle")}</AppText>
                     <Pressable
                         onPress={close}
                         accessibilityRole="button"
@@ -131,111 +140,79 @@ export default function FilterSortSheet({
                     </Pressable>
                 </View>
 
-                <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 18 }} showsVerticalScrollIndicator={false}>
-                    {filterOptions?.length > 0 && (
-                    <View style={styles.section}>
-                        <AppText variant="label">{filterTitle ?? t("filterShowLabel")}</AppText>
-                        <View style={styles.grid}>
-                            {filterOptions.map(opt => {
-                                const on = draftFilter === opt.value;
-                                return (
-                                    <Pressable
-                                        key={opt.value}
-                                        onPress={() => setDraftFilter(opt.value)}
-                                        accessibilityRole="radio"
-                                        accessibilityState={{ checked: on }}
-                                        style={({ pressed }) => [
-                                            styles.option,
-                                            on ? styles.optionOn : styles.optionOff,
-                                            { opacity: pressed ? 0.8 : 1 },
-                                        ]}
-                                    >
-                                        <Text style={styles.optionLabel} numberOfLines={1}>{opt.label}</Text>
-                                        <Text style={[styles.optionCount, { color: on ? COLORS.accent : COLORS.textMuted }]}>
-                                            {draftCounts[opt.value] ?? 0}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
+                <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 22 }} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled}>
+                    {top}
+
+                    {range && draftRange && (
+                        <View style={styles.section}>
+                            <View style={styles.rangeHead}>
+                                <AppText variant="label">{range.title}</AppText>
+                                <Text style={styles.rangeValue}>{range.label(draftRange)}</Text>
+                            </View>
+                            <RangeSlider
+                                count={range.count}
+                                value={draftRange}
+                                onChange={setDraftRange}
+                                onDragChange={dragging => setScrollEnabled(!dragging)}
+                                labelOf={range.labelOf}
+                                thumbLabels={[`${range.title}, ${t("rangeMin")}`, `${range.title}, ${t("rangeMax")}`]}
+                            />
                         </View>
-                    </View>
+                    )}
+
+                    {filterOptions?.length > 0 && (
+                        <View style={styles.section} accessibilityRole="radiogroup">
+                            <AppText variant="label">{filterTitle ?? t("filterShowLabel")}</AppText>
+                            <View>
+                                {filterOptions.map(opt => (
+                                    <OptionRow
+                                        key={opt.value}
+                                        label={opt.label}
+                                        count={draftCounts[opt.value] ?? 0}
+                                        on={draftFilter === opt.value}
+                                        onPress={() => setDraftFilter(opt.value)}
+                                    />
+                                ))}
+                            </View>
+                        </View>
                     )}
 
                     {consoleOptions?.length > 0 && (
-                        <View style={styles.section}>
+                        <View style={styles.section} accessibilityRole="radiogroup">
                             <AppText variant="label">{t("console")}</AppText>
-                            <View style={styles.consoles} accessibilityRole="radiogroup">
-                                {[{ value: null, label: t("allConsoles") }, ...consoleOptions].map(opt => {
-                                    const on = draftConsole === opt.value;
-                                    return (
-                                        <Pressable
-                                            key={opt.value ?? "all"}
-                                            onPress={() => setDraftConsole(opt.value)}
-                                            accessibilityRole="radio"
-                                            accessibilityState={{ checked: on }}
-                                            style={({ pressed }) => [
-                                                styles.consoleChip,
-                                                on ? styles.optionOn : styles.optionOff,
-                                                { opacity: pressed ? 0.8 : 1 },
-                                            ]}
-                                        >
-                                            <Text style={styles.consoleLabel} numberOfLines={1}>{opt.label}</Text>
-                                            {opt.count != null && (
-                                                <Text style={[styles.optionCount, { color: on ? COLORS.accent : COLORS.textMuted }]}>
-                                                    {opt.count}
-                                                </Text>
-                                            )}
-                                        </Pressable>
-                                    );
-                                })}
+                            <View>
+                                {[{ value: null, label: t("allConsoles") }, ...consoleOptions].map(opt => (
+                                    <OptionRow
+                                        key={opt.value ?? "all"}
+                                        compact
+                                        label={opt.label}
+                                        count={opt.count}
+                                        on={draftConsole === opt.value}
+                                        onPress={() => setDraftConsole(opt.value)}
+                                    />
+                                ))}
                             </View>
                         </View>
                     )}
 
                     {toggles?.length > 0 && (
-                        <View style={styles.section}>
-                            {toggles.map(tg => (
-                                <View key={tg.key} style={styles.toggleRow}>
-                                    <Text style={styles.toggleLabel}>{tg.label}</Text>
-                                    <Switch
-                                        value={!!tg.value}
-                                        onValueChange={tg.onChange}
-                                        accessibilityLabel={tg.label}
-                                        trackColor={{ false: COLORS.border, true: COLORS.accent }}
-                                        thumbColor={COLORS.text}
-                                    />
-                                </View>
-                            ))}
+                        <View>
+                            {toggles.map(tg => <ToggleRow key={tg.key} label={tg.label} value={tg.value} onChange={tg.onChange} />)}
                         </View>
                     )}
 
-                    {sortOptions?.length > 0 && (
-                    <View style={styles.section}>
-                        <AppText variant="label">{t("sortTitle")}</AppText>
-                        <View accessibilityRole="radiogroup" style={styles.segment}>
-                            {sortOptions.map(opt => {
-                                const on = draftSort === opt.value;
-                                return (
-                                    <Pressable
-                                        key={opt.value}
-                                        onPress={() => setDraftSort(opt.value)}
-                                        accessibilityRole="radio"
-                                        accessibilityState={{ checked: on }}
-                                        style={[styles.segmentItem, on && styles.segmentItemOn]}
-                                    >
-                                        <Text style={[styles.segmentLabel, { color: on ? COLORS.text : COLORS.textSoft }]} numberOfLines={1}>
-                                            {opt.label}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-                    </View>
-                    )}
+                    {extra}
                 </ScrollView>
 
+                {/* Limpar em texto, como as ações das listas; o botão cheio só para aplicar */}
                 <View style={styles.footer}>
-                    <Button label={t("clear")} variant="secondary" onPress={reset} style={{ flex: 1 }} />
+                    <Pressable
+                        onPress={reset}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.7 : 1 }]}
+                    >
+                        <Text style={styles.clearText}>{t("clear")}</Text>
+                    </Pressable>
                     <Button label={t("filterApplyCount", { count: resultCount })} onPress={apply} style={{ flex: 1 }} />
                 </View>
             </Animated.View>
@@ -243,10 +220,10 @@ export default function FilterSortSheet({
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     backdrop: {
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: "rgba(3, 6, 10, 0.72)",
+        backgroundColor: withAlpha(COLORS.bg, 0.75),
         zIndex: 100,
     },
     sheet: {
@@ -262,11 +239,11 @@ const styles = StyleSheet.create({
         borderColor: COLORS.border,
         paddingHorizontal: 20,
         paddingTop: 10,
-        gap: 18,
+        gap: 14,
         zIndex: 101,
         elevation: 12,
     },
-    handle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: "#364256" },
+    handle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: COLORS.border },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     closeButton: {
         width: 44,
@@ -276,54 +253,10 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-    section: { gap: 10 },
-    grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    option: {
-        width: "48.8%",
-        minHeight: 48,
-        paddingHorizontal: 14,
-        borderRadius: 14,
-        borderWidth: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-    },
-    optionOn: { backgroundColor: COLORS.accentSoft, borderColor: COLORS.accent },
-    optionOff: { backgroundColor: COLORS.bg, borderColor: COLORS.border },
-    optionLabel: { flex: 1, fontFamily: FONTS.bodyMedium, fontSize: 14, color: COLORS.text },
-    optionCount: { fontFamily: FONTS.bodySemibold, fontSize: 12 },
-    segment: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 4,
-        padding: 4,
-        borderRadius: 14,
-        backgroundColor: COLORS.bg,
-    },
-    segmentItem: {
-        width: "49.2%",
-        height: 40,
-        borderRadius: 10,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 6,
-    },
-    segmentItemOn: { backgroundColor: COLORS.border },
-    segmentLabel: { fontFamily: FONTS.bodySemibold, fontSize: 13 },
-    footer: { flexDirection: "row", gap: 10 },
-    consoles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    consoleChip: {
-        minHeight: 40,
-        paddingHorizontal: 12,
-        borderRadius: 12,
-        borderWidth: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        maxWidth: "100%",
-    },
-    consoleLabel: { flexShrink: 1, fontFamily: FONTS.bodyMedium, fontSize: 13, color: COLORS.text },
-    toggleRow: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-    toggleLabel: { flex: 1, fontFamily: FONTS.bodyMedium, fontSize: 15, color: COLORS.text },
-});
+    section: { gap: 2 },
+    rangeHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+    rangeValue: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.accent },
+    footer: { flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 4 },
+    clear: { minHeight: 48, paddingHorizontal: 8, justifyContent: "center" },
+    clearText: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.accent },
+}));

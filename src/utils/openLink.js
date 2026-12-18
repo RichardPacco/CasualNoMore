@@ -18,7 +18,7 @@ export const setInAppBrowser = (enabled) => { useInAppBrowser = !!enabled; };
 
 /**
  * Abre um link: páginas https no navegador interno (app/web.jsx) ou, com a
- * opção do Perfil desligada, no navegador do celular. Links da Steam, os
+ * opção das configurações desligada, no navegador do celular. Links da Steam, os
  * http:// sem criptografia (o APK bloqueia no WebView) e os que não são web
  * (steam://, mailto:...) sempre vão para o sistema.
  */

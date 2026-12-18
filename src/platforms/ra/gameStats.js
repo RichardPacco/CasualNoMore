@@ -148,16 +148,37 @@ export function useGameStats() {
 }
 
 /**
+ * Só os dados (Map gameId -> estatísticas). Para a lista: o andamento da busca
+ * muda a cada meio segundo, e com useGameStats ela seria toda redesenhada.
+ */
+export function useGameStatsMap() {
+    useEffect(() => { loadStats(); }, []);
+    return useSyncExternalStore(subscribe, () => state.stats);
+}
+
+/**
  * Busca sozinho os jogos de `gameIds` que ainda não têm dados salvos, ao
  * entrar na tela e quando aparecem jogos novos na lista. Se uma busca for
  * parada ou falhar durante a visita, nada recomeça até a próxima entrada; um
- * jogo que falhou sozinho também só é tentado de novo na próxima.
+ * jogo que falhou sozinho também só é tentado de novo na próxima. `visit`
+ * muda a cada entrada (a tela continua montada entre uma e outra); null = a
+ * tela só foi preparada em segundo plano, ainda não busca nada.
  */
-export function useFetchMissingStats(gameIds) {
-    const { stats, loaded, running, halts } = useGameStats();
+export function useFetchMissingStats(gameIds, visit) {
+    const stats = useGameStatsMap();
+    const loaded = useSyncExternalStore(subscribe, () => state.loaded);
+    const running = useSyncExternalStore(subscribe, () => state.running);
+    const halts = useSyncExternalStore(subscribe, () => state.halts);
     const tried = useRef(new Set());
     const haltsOnEntry = useRef(null);
+    const lastVisit = useRef(visit);
     useEffect(() => {
+        if (visit === null) return;
+        if (lastVisit.current !== visit) {
+            lastVisit.current = visit;
+            tried.current = new Set();
+            haltsOnEntry.current = null;
+        }
         if (haltsOnEntry.current === null) {
             haltsOnEntry.current = state.halts;
             // aviso de erro de uma visita anterior
@@ -168,5 +189,5 @@ export function useFetchMissingStats(gameIds) {
         if (missing.length === 0) return;
         missing.forEach(id => tried.current.add(id));
         fetchGameStats(missing);
-    }, [gameIds, stats, loaded, running, halts]);
+    }, [gameIds, stats, loaded, running, halts, visit]);
 }

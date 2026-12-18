@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useContext, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, View } from "react-native";
+import * as NavigationBar from "expo-navigation-bar";
+import { useContext, useEffect, useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar, View } from "react-native";
 import AboutModal from "@/src/components/AboutModal";
 import ClearDbModal from "@/src/components/ClearDbModal";
 import LanguageSelector from "@/src/components/LanguageSelector";
@@ -16,6 +17,7 @@ import { clearDB } from "@/src/database/db";
 import { resetGameStats } from "@/src/platforms/ra/gameStats";
 import { DEFAULT_LANGUAGE, useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { isLightScheme, themedStyles } from "@/src/theme/theme";
 import { showToast } from "@/src/utils/toast";
 
 // Ordem das plataformas no fluxo de login
@@ -33,9 +35,9 @@ const PIPELINE = [
  *
  * Parâmetros de rota:
  * - `platform` ("steam" | "ra"): começa por essa etapa;
- * - `mode=add` (aberto pelo Perfil para conectar mais uma plataforma):
+ * - `mode=add` (aberto pelas configurações para conectar mais uma plataforma):
  *   plataforma fixa, botão de voltar, sem idioma nem manutenção, e ao conectar
- *   volta para o Perfil;
+ *   volta para as configurações;
  * - `resetKey=1`: pede uma key nova mesmo havendo uma salva (key revogada).
  */
 export default function Login() {
@@ -44,7 +46,12 @@ export default function Login() {
     const params = useLocalSearchParams();
     const { t, setLanguage } = useLanguage();
 
-    // Conectando mais uma plataforma a partir do Perfil (já há uma conectada)
+    // ícones da barra do sistema: escuros no fundo claro, como nas abas
+    useEffect(() => {
+        Promise.resolve(NavigationBar.setButtonStyleAsync(isLightScheme() ? "dark" : "light")).catch(() => { });
+    }, []);
+
+    // Conectando mais uma plataforma a partir das configurações (já há uma conectada)
     const addMode = params.mode === "add";
     // Etapa atual do fluxo e o resultado de cada plataforma ("connected" | "skipped")
     const [step, setStep] = useState(params.platform === "ra" ? 1 : 0);
@@ -59,7 +66,7 @@ export default function Login() {
     const [aboutVisible, setAboutVisible] = useState(false);
     const [maintenanceVisible, setMaintenanceVisible] = useState(false);
 
-    /** Fim do fluxo: volta ao Perfil (modo add) ou vai para as tabs. */
+    /** Fim do fluxo: volta para as configurações (modo add) ou vai para as tabs. */
     const finishLogin = () => {
         if (addMode && router.canGoBack()) router.back();
         else router.replace("/(tabs)/GameStack");
@@ -138,7 +145,7 @@ export default function Login() {
 
     return (
         <View style={styles.screen}>
-            <StatusBar barStyle="light-content" backgroundColor={COLORS.bg} />
+            <StatusBar barStyle={isLightScheme() ? "dark-content" : "light-content"} backgroundColor={COLORS.bg} />
 
             <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
                 <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -266,7 +273,7 @@ function PipelineHeader({ step, results, disabled, onBack, onSkip }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     content: { flexGrow: 1, padding: 20, gap: 14 },
     topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -289,4 +296,4 @@ const styles = StyleSheet.create({
     pipelineActions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     pipelineLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 },
     aboutButton: { alignSelf: "center", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12 },
-});
+}));

@@ -1,5 +1,6 @@
 import { raBadge, raMedia } from "@/src/api/retroachievements";
 import { parseRaDate } from "@/src/utils/raDate";
+import { splitRaTitle } from "./title";
 
 // Jogado nos últimos 14 dias = "Jogados recentemente" (como as 2 semanas da Steam)
 const RECENT_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
@@ -26,7 +27,7 @@ export function raTitleFlags(title = "") {
  * D2): mastered (100% hardcore) e beaten hardcore. "completed" e "beaten
  * softcore" são de softcore e não ganham medalha.
  */
-function awardFor(kind) {
+export function awardFor(kind) {
     switch (kind) {
         case "mastered": return "mastered";
         case "beaten-hardcore": return "beaten";
@@ -56,6 +57,8 @@ export function toLibraryGame(row) {
         platform: "ra",
         id: row.gameId,
         name: row.title || "",
+        // nome sem "~Hack~" etc.; as marcações aparecem ao lado do console
+        ...splitRaTitle(row.title || ""),
         // O RA só tem ícones quadrados (96x96) para todos os jogos
         image: { candidates: icon ? [icon] : [], shape: "square" },
         gridImage: { candidates: icon ? [icon] : [], shape: "square" },
@@ -90,19 +93,26 @@ function achievementType(a) {
 }
 
 /**
- * Linha do banco para um jogo da lista "Quero jogar" que ainda não está na
- * biblioteca (nunca jogado), com os campos que a lista traz. Usada por
- * ensureRaGameRow para a tela do jogo conseguir abri-lo.
+ * Converte um item da lista "Quero jogar" da API para a linha do banco. Serve
+ * também para ensureRaGameRow, que põe na biblioteca um jogo nunca jogado para
+ * a tela do jogo conseguir abri-lo.
  */
-export function toWantToPlayRow(item) {
+function toWantToPlayRow(item) {
     return {
         gameId: Number(item.ID),
         title: item.Title || "",
         consoleId: Number(item.ConsoleID) || null,
         consoleName: item.ConsoleName || "",
         imageIcon: item.ImageIcon || null,
+        points: Number(item.PointsTotal) || 0,
         maxPossible: Number(item.AchievementsPublished) || 0,
     };
+}
+
+/** A lista inteira da API, sem repetidos e na mesma ordem do banco (por id). */
+export function toWantToPlayRows(items) {
+    const byId = new Map(items.map(toWantToPlayRow).map(row => [row.gameId, row]));
+    return [...byId.values()].sort((a, b) => a.gameId - b.gameId);
 }
 
 /**

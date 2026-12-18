@@ -1,13 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 import { getComments, raBadge, raUserPic } from "@/src/api/retroachievements";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import { AppText, Button } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { formatDateTime } from "@/src/utils/formatDate";
 import { parseRaDate } from "@/src/utils/raDate";
 
@@ -97,9 +98,9 @@ export default function RaAchievementComments({ route, navigation }) {
                     <Ionicons name="chevron-back" size={22} color={COLORS.text} />
                 </Pressable>
                 {badgeName && <Image source={{ uri: raBadge(badgeName) }} style={styles.badge} />}
-                <View style={{ flex: 1, gap: 2 }}>
-                    <AppText variant="subtitle" style={{ fontSize: 20 }} numberOfLines={2}>{title}</AppText>
-                    {comments && <AppText variant="muted">{tr("raCommentsCount", { count: total })}</AppText>}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.title} numberOfLines={2}>{title}</Text>
+                    {comments && <Text style={styles.subtitle}>{tr("raCommentsCount", { count: total })}</Text>}
                 </View>
             </View>
 
@@ -153,39 +154,45 @@ export default function RaAchievementComments({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
-    header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16 },
+    // topo como o das telas de amigo: voltar, ícone e título
+    header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
     iconButton: {
         width: 44,
         height: 44,
         borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
         backgroundColor: COLORS.surface,
         alignItems: "center",
         justifyContent: "center",
     },
     badge: { width: 44, height: 44, borderRadius: 10, backgroundColor: COLORS.surface2 },
+    title: { fontFamily: FONTS.display, fontSize: 20, letterSpacing: -0.4, color: COLORS.text },
+    subtitle: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
-    listContent: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 110 },
-    row: { flexDirection: "row", gap: 12, padding: 12, marginBottom: 8, borderRadius: 16, backgroundColor: COLORS.surface },
+    listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
+    // linha com divisória, como as listas (sem cartão)
+    row: {
+        flexDirection: "row",
+        gap: 12,
+        paddingVertical: 14,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.borderSubtle,
+    },
     avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.surface2 },
     rowTop: { flexDirection: "row", alignItems: "center", gap: 8 },
     user: { flexShrink: 1, fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.text },
-    date: { fontFamily: FONTS.body, fontSize: 11, color: COLORS.textMuted },
-    text: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 20, color: COLORS.textSoft },
+    date: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
+    text: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 21, color: COLORS.textSoft },
     empty: { alignItems: "center", paddingVertical: 48, gap: 12 },
-    pager: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, marginTop: 4 },
+    pager: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, marginTop: 16 },
     pageButton: {
         width: 44,
         height: 44,
         borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
         backgroundColor: COLORS.surface,
         alignItems: "center",
         justifyContent: "center",
     },
-    pageText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.textSoft, minWidth: 110, textAlign: "center" },
-});
+    pageText: { fontFamily: FONTS.bodyMedium, fontSize: 14, color: COLORS.textSoft, minWidth: 110, textAlign: "center" },
+}));

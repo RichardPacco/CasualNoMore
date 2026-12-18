@@ -1,8 +1,6 @@
 import { getPlayerSummary } from "@/src/api/steam";
-import AboutModal from "@/src/components/AboutModal";
-import AppUpdateRow from "@/src/components/AppUpdateRow";
-import LanguageSelector from "@/src/components/LanguageSelector";
 import ProfileSummaryCard from "@/src/components/ProfileSummaryCard";
+import ScreenTitle from "@/src/components/ScreenTitle";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import { AppText, Button } from "@/src/components/ui";
 import { AuthContext } from "@/src/context/AuthContext";
@@ -11,10 +9,10 @@ import useRaProfileStats from "@/src/hooks/useRaProfileStats";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { getGameCounts } from "@/src/utils/achievements";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
-import { useSettings } from "@/src/context/SettingsContext";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -44,17 +42,12 @@ function computeCompletionStats(cachedGames) {
 /**
  * Perfil (redesign, prancheta 11): um card só para as plataformas conectadas
  * (ProfileSummaryCard: identidade, total de jogos 100% e os números de cada
- * plataforma) e a lista de ajustes (idioma, sobre o app, sair). Puxar para
- * baixo atualiza.
- * Nos ajustes: conectar a plataforma que falta (abre o login no modo
- * "adicionar"), desconectar uma delas (com as duas conectadas) e "Sair", que
- * desconecta todas. As keys continuam salvas para o próximo login.
+ * plataforma). Puxar para baixo atualiza. Os ajustes e as contas ficam na
+ * tela de configurações (Settings).
  */
 export default function Profile() {
     const router = useRouter();
     const { steamId, accounts, disconnect } = useContext(AuthContext);
-    // alguma conta conectada (não depende da API key em memória)
-    const hasAccount = !!accounts.steam || !!accounts.ra;
     const { t: tr } = useLanguage();
 
     const [profile, setProfile] = useState(null);
@@ -62,8 +55,6 @@ export default function Profile() {
     const [loading, setLoading] = useState(!!steamId);
     const [refreshingProfile, setRefreshingProfile] = useState(false);
     const [completionStats, setCompletionStats] = useState({ games: 0, perfected: 0, avgCompletion: 0 });
-    const [aboutVisible, setAboutVisible] = useState(false);
-    const { settings, updateSettings } = useSettings();
     // muda a cada puxar para atualizar: o card do RA busca de novo
     const [raRefreshKey, setRaRefreshKey] = useState(0);
     // resolve a espera do puxar para atualizar quando o RA termina de buscar
@@ -141,23 +132,7 @@ export default function Profile() {
         loadProfile();
     }, [loadProfile]);
 
-    // Sem nenhuma plataforma conectada (saiu): volta para o login
-    useEffect(() => {
-        if (!hasAccount) {
-            router.replace("/(auth)/login");
-        }
-    }, [hasAccount, router]);
-
-    /** Abre o login para conectar mais uma plataforma. */
-    const connectPlatform = useCallback((platform) => {
-        router.push({ pathname: "/(auth)/login", params: { platform, mode: "add" } });
-    }, [router]);
-
-    // Plataformas para os ajustes: [id, nome]
-    const platformRows = [["steam", tr("platformSteam")], ["ra", tr("platformRa")]];
-    const bothConnected = !!accounts.steam && !!accounts.ra;
-
-    /** Sai de todas as plataformas (o redirecionamento acima leva ao login). */
+    /** Sai de todas as plataformas (as abas voltam para o login). */
     const logout = useCallback(async () => {
         await disconnect("steam");
         await disconnect("ra");
@@ -172,13 +147,11 @@ export default function Profile() {
     }
 
     // Erro ao carregar o perfil (ex.: sem conexão ou chave inválida):
-    // tentar de novo, ou sair para o login (o card com o "Sair" não aparece).
+    // tentar de novo, ou sair para o login.
     if (steamId && !profile) {
         return (
             <View style={styles.screen}>
-                <View style={styles.headerPad}>
-                    <AppText variant="title">{tr("tabProfile")}</AppText>
-                </View>
+                <ScreenTitle>{tr("tabProfile")}</ScreenTitle>
                 <View style={styles.errorBox}>
                     <View style={styles.errorIcon}>
                         <Ionicons name="alert-circle-outline" size={32} color={COLORS.danger} />
@@ -203,9 +176,10 @@ export default function Profile() {
 
     return (
         <View style={styles.screen}>
+            {/* Título fixo, fora da rolagem, como o topo da biblioteca */}
+            <ScreenTitle>{tr("tabProfile")}</ScreenTitle>
             <PullToRefresh refreshing={refreshingProfile} onRefresh={refreshProfile}>
                 <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-                    <AppText variant="title">{tr("tabProfile")}</AppText>
 
                     {/* Um card só para as plataformas conectadas */}
                     <ProfileSummaryCard
@@ -213,119 +187,26 @@ export default function Profile() {
                         ra={accounts.ra ? { account: accounts.ra, stats: raProfile.stats, loading: raProfile.loading } : null}
                         onUpdateRaKey={() => router.push({ pathname: "/(auth)/login", params: { platform: "ra", mode: "add", resetKey: "1" } })}
                     />
-
-                    {/* Ajustes: idioma, sobre o app, sair */}
-                    <View style={styles.settings}>
-                        <View style={styles.settingRow}>
-                            <Text style={styles.settingLabel}>{tr("languageLabel")}</Text>
-                            <LanguageSelector inset />
-                        </View>
-                        {/* Manter a tela ligada (expo-keep-awake, vale para o app inteiro) */}
-                        <View style={[styles.settingRow, styles.settingDivider]}>
-                            <Text style={styles.settingLabel}>{tr("keepAwake")}</Text>
-                            <Switch
-                                value={!!settings.keepAwake}
-                                onValueChange={v => updateSettings({ keepAwake: v })}
-                                accessibilityLabel={tr("keepAwake")}
-                                trackColor={{ false: COLORS.border, true: COLORS.accent }}
-                                thumbColor={COLORS.text}
-                            />
-                        </View>
-                        {/* Links no navegador interno ou no do celular (Steam: sempre no app dela) */}
-                        <View style={[styles.settingRow, styles.settingDivider]}>
-                            <Text style={styles.settingLabel}>{tr("inAppBrowser")}</Text>
-                            <Switch
-                                value={!!settings.inAppBrowser}
-                                onValueChange={v => updateSettings({ inAppBrowser: v })}
-                                accessibilityLabel={tr("inAppBrowser")}
-                                trackColor={{ false: COLORS.border, true: COLORS.accent }}
-                                thumbColor={COLORS.text}
-                            />
-                        </View>
-                        {/* Conectar a plataforma que falta */}
-                        {platformRows.filter(([id]) => !accounts[id]).map(([id, name]) => (
-                            <Pressable
-                                key={`connect-${id}`}
-                                onPress={() => connectPlatform(id)}
-                                accessibilityRole="button"
-                                style={({ pressed }) => [styles.settingRow, styles.settingDivider, { justifyContent: "flex-start", gap: 10, opacity: pressed ? 0.8 : 1 }]}
-                            >
-                                <Ionicons name="add-circle-outline" size={18} color={COLORS.accent} />
-                                <Text style={[styles.settingLabel, { color: COLORS.accent }]}>
-                                    {tr("connectPlatform", { platform: name })}
-                                </Text>
-                            </Pressable>
-                        ))}
-                        {/* Desconectar só uma (com as duas conectadas) */}
-                        {bothConnected && platformRows.map(([id, name]) => (
-                            <Pressable
-                                key={`disconnect-${id}`}
-                                onPress={() => disconnect(id)}
-                                accessibilityRole="button"
-                                style={({ pressed }) => [styles.settingRow, styles.settingDivider, { justifyContent: "flex-start", gap: 10, opacity: pressed ? 0.8 : 1 }]}
-                            >
-                                <Ionicons name="remove-circle-outline" size={18} color={COLORS.textMuted} />
-                                <Text style={[styles.settingLabel, { color: COLORS.textSoft }]}>
-                                    {tr("disconnectPlatform", { platform: name })}
-                                </Text>
-                            </Pressable>
-                        ))}
-                        {/* Atualização pelas releases do GitHub (Android) */}
-                        <AppUpdateRow
-                            style={[styles.settingRow, styles.settingDivider, { gap: 10 }]}
-                            labelStyle={styles.settingLabel}
-                        />
-                        <Pressable
-                            onPress={() => setAboutVisible(true)}
-                            accessibilityRole="button"
-                            style={({ pressed }) => [styles.settingRow, styles.settingDivider, { opacity: pressed ? 0.8 : 1 }]}
-                        >
-                            <Text style={styles.settingLabel}>{tr("aboutApp")}</Text>
-                            <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
-                        </Pressable>
-                        <Pressable
-                            onPress={logout}
-                            accessibilityRole="button"
-                            style={({ pressed }) => [styles.settingRow, styles.settingDivider, { justifyContent: "flex-start", gap: 10, opacity: pressed ? 0.8 : 1 }]}
-                        >
-                            <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
-                            <Text style={[styles.settingLabel, { color: COLORS.danger }]}>{tr("logout")}</Text>
-                        </Pressable>
-                    </View>
                 </ScrollView>
             </PullToRefresh>
-
-            <AboutModal visible={aboutVisible} onClose={() => setAboutVisible(false)} />
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.bg },
     // espaço no fim para o conteúdo não ficar atrás da tab bar flutuante
-    content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 110, gap: 14 },
-    settings: { borderRadius: 20, backgroundColor: COLORS.surface, overflow: "hidden" },
-    settingRow: {
-        minHeight: 56,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    settingDivider: { borderTopWidth: 1, borderTopColor: COLORS.borderSubtle },
-    settingLabel: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
-    headerPad: { paddingHorizontal: 20, paddingTop: 20 },
+    content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110, gap: 14 },
     errorBox: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, gap: 12, paddingBottom: 80 },
     errorIcon: {
         width: 72,
         height: 72,
         borderRadius: 36,
-        backgroundColor: "rgba(248, 113, 113, 0.12)",
+        backgroundColor: withAlpha(COLORS.danger, 0.12),
         alignItems: "center",
         justifyContent: "center",
     },
     logoutInline: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
     logoutText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.danger },
-});
+}));

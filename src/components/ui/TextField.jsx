@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
  * Campo de texto do redesign (48 px, cantos 14) com rótulo opcional acima.
@@ -33,7 +34,7 @@ export default function TextField({ ref, label, left = null, right = null, conta
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     wrapper: { gap: 6 },
     label: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.textSoft },
     field: {
@@ -54,4 +55,4 @@ const styles = StyleSheet.create({
         fontSize: 15,
         paddingVertical: 0,
     },
-});
+}));

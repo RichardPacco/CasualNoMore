@@ -1,12 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as NavigationBar from "expo-navigation-bar";
-import { Tabs } from "expo-router";
-import { useSyncExternalStore } from "react";
-import { StatusBar, StyleSheet, Text, View } from "react-native";
+import { Tabs, useRouter } from "expo-router";
+import { useContext, useEffect, useSyncExternalStore } from "react";
+import { StatusBar, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import '../globals.css';
+import { AuthContext } from "@/src/context/AuthContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { isLightScheme, themedStyles } from "@/src/theme/theme";
 import { getOverlayOpen, subscribeOverlay } from "@/src/utils/overlayBar";
 
 // Ícones de cada aba: [ativo, inativo]
@@ -14,6 +16,7 @@ const TAB_ICONS = {
     GameStack: ["game-controller", "game-controller-outline"],
     FriendsStack: ["people", "people-outline"],
     ProfileStack: ["person-circle", "person-circle-outline"],
+    SettingsStack: ["settings", "settings-outline"],
 };
 
 /**
@@ -66,18 +69,31 @@ function FloatingTabBar({ state, descriptors, navigation, hidden }) {
 }
 
 /**
- * Layout de abas: GameStack, FriendsStack e ProfileStack, tema escuro e
- * tab bar flutuante.
+ * Layout de abas: GameStack, FriendsStack, ProfileStack e SettingsStack, tema
+ * escuro e tab bar flutuante. Sem nenhuma plataforma conectada (saiu), volta
+ * para o login.
  */
 export default function TabsLayout() {
     const { t } = useLanguage();
     const overlayOpen = useSyncExternalStore(subscribeOverlay, getOverlayOpen);
 
-    NavigationBar.setButtonStyleAsync("light");
+    const router = useRouter();
+    const { accounts, loading } = useContext(AuthContext);
+    // não depende da API key em memória
+    const hasAccount = !!accounts.steam || !!accounts.ra;
+    useEffect(() => {
+        if (!loading && !hasAccount) router.replace("/(auth)/login");
+    }, [loading, hasAccount, router]);
+
+    // ícones da barra do sistema: escuros no fundo claro (a troca de esquema
+    // remonta esta tela, então basta ao montar)
+    useEffect(() => {
+        Promise.resolve(NavigationBar.setButtonStyleAsync(isLightScheme() ? "dark" : "light")).catch(() => { });
+    }, []);
 
     return (
         <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
-            <StatusBar barStyle="light-content" backgroundColor={COLORS.bg} />
+            <StatusBar barStyle={isLightScheme() ? "dark-content" : "light-content"} backgroundColor={COLORS.bg} />
             <Tabs
                 tabBar={(props) => <FloatingTabBar {...props} hidden={overlayOpen} />}
                 screenOptions={{
@@ -89,12 +105,13 @@ export default function TabsLayout() {
                 <Tabs.Screen name="GameStack" options={{ title: t("tabGames") }} />
                 <Tabs.Screen name="FriendsStack" options={{ title: t("tabFriends") }} />
                 <Tabs.Screen name="ProfileStack" options={{ title: t("tabProfile") }} />
+                <Tabs.Screen name="SettingsStack" options={{ title: t("tabSettings") }} />
             </Tabs>
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     bar: {
         position: "absolute",
         left: 20,
@@ -127,4 +144,4 @@ const styles = StyleSheet.create({
     },
     tabActive: { backgroundColor: COLORS.accentSoft, paddingHorizontal: 16 },
     tabLabel: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.accent },
-});
+}));

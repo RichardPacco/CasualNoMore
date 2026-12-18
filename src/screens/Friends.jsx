@@ -1,16 +1,19 @@
 import { getFriendList, getOwnedGames, getPlayerSummary } from "@/src/api/steam";
-import PlatformPicker from "@/src/components/PlatformPicker";
+import LibraryTopBar from "@/src/components/LibraryTopBar";
+import { GameSearchField } from "@/src/components/ListControls";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import RaFriends from "@/src/screens/RaFriends";
-import { AppText, ProgressBar, TextField } from "@/src/components/ui";
+import { AppText, ProgressBar } from "@/src/components/ui";
 import { AuthContext } from "@/src/context/AuthContext";
 import { loadFriend, saveFriendsBatch } from "@/src/database/db";
+import { getPlatform } from "@/src/platforms";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { personaStatus } from "@/src/utils/personaStatus";
 import { Ionicons } from "@expo/vector-icons";
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { FlashList } from "@shopify/flash-list";
 
@@ -51,7 +54,7 @@ async function fetchFriendData(id, myGames) {
 }
 
 /**
- * Linha de um amigo (redesign, prancheta 09): avatar com bolinha de status,
+ * Linha de um amigo (com divisória, como a biblioteca): avatar com bolinha de status,
  * nome, quantidade de jogos e status, e etiqueta com os jogos em comum.
  * Tocar abre os jogos do amigo.
  */
@@ -87,7 +90,7 @@ function FriendRowComponent({ friend, onPress }) {
                 </Text>
             </View>
 
-            <Text style={styles.pill}>{tr("friendCommonPill", { count: common })}</Text>
+            <Text style={styles.common}>{tr("friendCommonPill", { count: common })}</Text>
             <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
         </Pressable>
     );
@@ -106,7 +109,19 @@ export default function Friends({ navigation }) {
     const [platform, setPlatform] = useState(steamId ? "steam" : "ra");
     const bothConnected = !!steamId && !!accounts.ra;
     const showRa = !!accounts.ra && (!steamId || platform === "ra");
-    const picker = bothConnected ? <PlatformPicker value={platform} onChange={setPlatform} /> : null;
+    // Topo igual ao da biblioteca: a plataforma como título; com as duas
+    // conectadas, tocar troca. Fica fora das listas para não remontar (e animar)
+    const shownPlatform = showRa ? "ra" : "steam";
+    const otherPlatform = shownPlatform === "ra" ? "steam" : "ra";
+    const topBar = (
+        <View style={styles.top}>
+            <LibraryTopBar
+                title={getPlatform(shownPlatform).label}
+                onTitlePress={bothConnected ? () => setPlatform(otherPlatform) : null}
+                nextTitle={bothConnected ? getPlatform(otherPlatform).label : null}
+            />
+        </View>
+    );
 
     const [friends, setFriends] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -297,8 +312,15 @@ export default function Friends({ navigation }) {
         [openFriend]
     );
 
-    // RetroAchievements: seguindo/seguidores (tela própria)
-    if (showRa) return <RaFriends navigation={navigation} header={picker} />;
+    // RetroAchievements: seguindo/seguidores (lista própria, abaixo do mesmo topo)
+    if (showRa) {
+        return (
+            <View style={styles.screen}>
+                {topBar}
+                <RaFriends navigation={navigation} />
+            </View>
+        );
+    }
 
     // Sem nenhuma conta com amigos (não deveria acontecer nas abas)
     if (!steamId) {
@@ -319,32 +341,9 @@ export default function Friends({ navigation }) {
 
     return (
         <View style={styles.screen}>
+            {topBar}
             <View style={styles.header}>
-                <View style={{ gap: 2 }}>
-                    <AppText variant="title">{tr("tabFriends")}</AppText>
-                    {friends.length > 0 && (
-                        <AppText variant="muted">{tr("friendsSubtitle", { count: friends.length })}</AppText>
-                    )}
-                </View>
-                {picker}
-                <TextField
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    placeholder={tr("searchFriendsPlaceholder")}
-                    accessibilityLabel={tr("searchFriendsPlaceholder")}
-                    returnKeyType="search"
-                    left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
-                    right={searchQuery ? (
-                        <Pressable
-                            onPress={() => setSearchQuery("")}
-                            accessibilityRole="button"
-                            accessibilityLabel={tr("clearSearch")}
-                            style={styles.clearButton}
-                        >
-                            <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
-                        </Pressable>
-                    ) : null}
-                />
+                <GameSearchField value={searchQuery} onChange={setSearchQuery} placeholder={tr("searchFriendsPlaceholder")} />
             </View>
 
             {loading && friends.length === 0 ? (
@@ -399,34 +398,34 @@ export default function Friends({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
-    header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 6, gap: 14 },
-    clearButton: { width: 36, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
+    // mesmo espaçamento do topo da biblioteca
+    top: { paddingHorizontal: 20, paddingTop: 12 },
+    header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4, gap: 8 },
     center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
-    listContent: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 110 },
+    listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
     syncCard: {
         padding: 14,
-        marginBottom: 10,
-        borderRadius: 16,
+        marginVertical: 8,
+        borderRadius: 14,
         backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
         gap: 10,
     },
     syncTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+    // linha com divisória, como a biblioteca (sem cartão)
     row: {
+        minHeight: 70,
+        paddingVertical: 10,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        padding: 12,
-        marginBottom: 8,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.borderSubtle,
     },
-    avatar: { width: 48, height: 48, borderRadius: 24 },
-    avatarFallback: { backgroundColor: "#2B3550", alignItems: "center", justifyContent: "center" },
+    avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.surface2 },
+    avatarFallback: { alignItems: "center", justifyContent: "center" },
     initials: { fontFamily: FONTS.display, fontSize: 16, color: COLORS.text },
     statusDot: {
         position: "absolute",
@@ -436,21 +435,13 @@ const styles = StyleSheet.create({
         height: 14,
         borderRadius: 7,
         borderWidth: 3,
-        borderColor: COLORS.surface,
+        borderColor: COLORS.bg,
     },
     rowBody: { flex: 1, minWidth: 0, gap: 3 },
-    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.text },
-    meta: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
-    pill: {
-        fontFamily: FONTS.bodySemibold,
-        fontSize: 12,
-        color: COLORS.accent,
-        backgroundColor: COLORS.accentSoft,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        overflow: "hidden",
-    },
+    name: { fontFamily: FONTS.bodySemibold, fontSize: 15, lineHeight: 20, color: COLORS.text },
+    meta: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
+    // em comum: texto na cor de destaque, sem pílula (como o % da biblioteca)
+    common: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.accent },
     empty: { alignItems: "center", paddingVertical: 60, paddingHorizontal: 12, gap: 12 },
     emptyIcon: {
         width: 64,
@@ -460,4 +451,4 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-});
+}));

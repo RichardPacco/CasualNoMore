@@ -1,5 +1,6 @@
 import { getOwnedGames, GetSchemaForGame, getStoreAssets } from "@/src/api/steam";
 import { deleteGamesNotOwned, getAllGames, getGame, getPinnedAppIds, parseJson, saveGame, saveGamesBatch, togglePin as dbTogglePin } from "@/src/database/db";
+import useStaleGuard from "@/src/hooks/useStaleGuard";
 import { getLanguageStore } from "@/src/i18n/langStore";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { computeProgress, fetchAndMergeAchievements } from "@/src/utils/achievements";
@@ -25,6 +26,7 @@ const UI_BATCH = 10;
  */
 export default function useSteamLibrary(steamId) {
     const { t: tr, language } = useLanguage();
+    const startRequest = useStaleGuard(steamId);
 
     const [games, setGames] = useState([]);
     const [loading, setLoading] = useState(!!steamId);
@@ -156,9 +158,12 @@ export default function useSteamLibrary(steamId) {
      * Atualiza um único jogo por completo (toque longo no card).
      */
     const refreshGame = useCallback(async (appid) => {
+        // quem saiu (e talvez limpou o banco) não deve ter o jogo gravado de volta
+        const isStale = startRequest();
         showToast(tr("gameRefreshing"), "info");
         try {
             const owned = await getOwnedGames(steamId);
+            if (isStale()) return;
             const ownedGame = owned?.games?.find(g => g.appid === appid);
             if (!ownedGame) throw new Error("game not in owned list");
 
@@ -167,13 +172,15 @@ export default function useSteamLibrary(steamId) {
             const baseGame = { ...ownedGame, ...assets.get(appid) };
 
             const existing = gamesRef.current.find(g => g.appid === appid);
-            await forceRefreshGame(baseGame, existing);
+            await forceRefreshGame(baseGame, existing, null, isStale);
+            if (isStale()) return;
             showToast(tr("gameRefreshed"), "success");
         } catch (err) {
             console.error("[SteamLibrary] refreshGame failed", appid, err);
+            if (isStale()) return;
             showToast(tr("gameRefreshFailed"), "error");
         }
-    }, [steamId, forceRefreshGame, tr]);
+    }, [steamId, forceRefreshGame, tr, startRequest]);
 
     /**
      * Alterna o estado pinned de um jogo (fixar/desfixar).

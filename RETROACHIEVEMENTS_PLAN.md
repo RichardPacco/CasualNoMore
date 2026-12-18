@@ -530,9 +530,13 @@ Cada etapa termina com o app funcionando e vira um commit. A Steam **não pode q
 
 ### Etapa 7 — Opcional, depois que tudo estiver estável
 
+- ✅ **Troca de plataforma animada (v5.7.0):** tocar no nome da plataforma, no topo das listas, troca direto entre Steam e RetroAchievements (sem painel): as setas giram meia volta e o nome novo sobe no lugar do antigo; a lista aparece com um fade. Saíram as contagens da linha de ordenação ("X jogos · Y completos") e o "X amigos com lista de jogos pública" de Amigos
+- ✅ **Listas em abas e linhas (v5.6.0):** biblioteca e "Quero jogar" são abas que continuam montadas (`src/screens/LibraryTabs.jsx`), com o mesmo topo (`LibraryTopBar`: tocar no nome troca a plataforma). Linhas no lugar dos cards, com os detalhes na setinha (fixar e atualizar; em "Quero jogar", todos os dados do jogo) e, à direita, o progresso ou o dado da ordenação. Ordenação acima da lista; filtros e modo de exibição num painel só. "~Hack~" sai do nome e aparece ao lado do console
+- ✅ **Configurações (v5.6.0):** aba própria (`src/screens/Settings.jsx`) com as opções e as contas que ficavam no Perfil, e a nova opção de barras de progresso (preferência `progressBars`, desligada por padrão; vale para todos os jogos)
+- ✅ **"Quero jogar" no banco (v5.6.0):** tabela `ra_want_to_play_<ulid>` no lugar do AsyncStorage. Limpar o banco entra na fila das transações (tudo ou nada) e avisa se falhar; respostas que chegam depois de sair ou trocar de conta são descartadas (`useStaleGuard`). Testes de sair, limpar, entrar de novo e desconectar com o código real. Pendente: um jogo nunca jogado, aberto durante a sincronização, pode ficar sem detalhes até reabrir
 - ✅ **Correções e testes (v5.5.1):** links com `&`, `#` ou `+` chegam inteiros ao navegador interno e os `http://` vão para o navegador do celular; chamadas ao RA com tempo limite de 30 s e cancelamento; "Parar" encerra a busca de estatísticas na hora e ela só recomeça na próxima visita; limpar o banco também limpa a memória; jogos sem dados ficam no fim das ordenações. Testes automatizados da lógica em `tests/` (`npm test`, `node:test`). Pendente: falha do banco aparece como falha de conexão
 - ✅ **Tempo de mastery e estatísticas em "Quero jogar" (v5.5.0):** `API_GetGameProgression`, uma requisição por jogo (~5 min para ~725 jogos), guardada em `ra_game_stats` (`src/platforms/ra/gameStats.js`): tempo mediano de mastery e de zerar em hardcore, jogadores, RetroPoints, perdíveis e conquista mais rara. Ao entrar na tela busca só os jogos sem dados; "Atualizar todos" refaz a lista. Cada jogo mostra pontos, RetroPoints (multiplicador), tempo, pontos por hora e um "M" se tiver perdíveis; ordenações por pontos/hora, tempos, RetroPoints, multiplicador, jogadores e conquista mais rara; filtros por faixa de tempo e "sem perdíveis"
-- ✅ **Tela "Quero jogar" (v5.3.0):** `GetUserWantToPlayList` buscada na sincronização da biblioteca (2 chamadas para ~750 jogos) e guardada no aparelho (`src/platforms/ra/wantToPlay.js`); atalho na biblioteca do RA; tela própria `RaWantToPlay` com busca, ordenação (nome, console, conquistas, pontos + direção), filtros (console, só com conquistas, hacks/subsets), contagem e "Me surpreenda". Sem progresso nem alfinete (lista de jogos ainda não jogados); abrir um nunca jogado cria uma linha temporária no banco. A API da lista não traz RetroPoints, RetroRatio nem data de lançamento
+- ✅ **Tela "Quero jogar" (v5.3.0):** `GetUserWantToPlayList` buscada na sincronização da biblioteca (2 chamadas para ~750 jogos) e guardada no banco (tabela `ra_want_to_play_<ulid>`); atalho na biblioteca do RA; tela própria `RaWantToPlay` com busca, ordenação (nome, console, conquistas, pontos + direção), filtros (console, só com conquistas, hacks/subsets), contagem e "Me surpreenda". Sem progresso nem alfinete (lista de jogos ainda não jogados); abrir um nunca jogado cria uma linha temporária no banco. A API da lista não traz RetroPoints, RetroRatio nem data de lançamento
 - ✅ **Navegador interno (v5.4.0):** tela `app/web.jsx` (`react-native-webview`) para abrir links dentro do app; opção "Abrir links dentro do app" no Perfil (preferência `inAppBrowser`, ligada por padrão); desligada, os links abrem no navegador do celular. Links da Steam sempre saem do app (`src/utils/openLink.js`)
 - ✅ **Manter a tela ligada (v5.0.0):** toggle no Perfil (`expo-keep-awake`, preferência `keepAwake`). Em desenvolvimento o próprio Expo mantém a tela ligada sempre; a opção só desliga de verdade no APK de release
 - ✅ **Ordenação em duas camadas (v4.5.0):** conquistas ordenadas por tipo (RA: padrão, raridade, pontos, data, nome; Steam: raridade, data, nome) + direção crescente/decrescente; cada tipo começa na sua direção padrão; na data, bloqueadas sempre no fim
@@ -550,8 +554,57 @@ Cada etapa termina com o app funcionando e vira um commit. A Steam **não pode q
 - Lista "Quero jogar" (`API_GetUserWantToPlayList`)
 - Comparar o perfil de dois usuários do RA
 - Notificar desbloqueios (precisa de fundo/polling; avaliar custo de bateria)
+- Cor de destaque personalizável nas Configurações (ideia vista no app Tenacity): o usuário escolhe a cor no lugar do azul. Hoje `COLORS.accent` é fixo em `src/theme/colors.js` e lido por 38 arquivos, quase sempre em `StyleSheet.create` (calculado uma vez, ao carregar o arquivo), então trocar a cor sem reiniciar o app pede ler o tema de um contexto ou hook. Avaliar também o NativeWind (`tailwind.config.js`) e o contraste do texto sobre a cor (`onAccent`)
 
 ---
+
+### Etapa 8 — Esquemas de cores e identidade visual única ✅ (v6.0.0)
+
+Mocks: <https://claude.ai/artifact/FpFLmDQ7Y4cgnzFu6C6Avg> (Configurações com as cores funcionando, Biblioteca nas 8 combinações e as telas no visual único). Ordem pedida: **primeiro as cores**, depois a identidade única.
+
+#### Parte A — Esquemas de cores ✅
+
+Escolhas: **4 cores de destaque** (Azul `#4FB3FF` atual, Roxo `#A78BFA`, Rosa `#F472B6`, Menta `#2DD4BF`) × **2 fundos** (Noite = cores de hoje; Preto = `bg #000000`, `surface #0D1015`, `surface2 #151920`, `tabBar #0D1015`, `border #222833`, `borderSubtle #161A21`). Dourado, verde e vermelho ficam de fora (já são 100%, online e erro). `onAccent` continua escuro (`#06101C`), legível sobre as 4.
+
+O que a análise do código mostrou:
+- `COLORS` (`src/theme/colors.js`) é lido por 55 arquivos; 40 usam em `StyleSheet.create` no topo do arquivo, ou seja, o valor fica congelado ao carregar.
+- O `StyleSheet.create` do RN 0.79 devolve o próprio objeto (em dev congela só cada estilo, não o objeto de fora), então dá para **trocar os estilos no lugar** depois de criados.
+- O NativeWind não usa as cores (0 `className` com cor); o `tailwind.config.js` só lê `colors.js` na compilação.
+- Fora de estilos, valores congelados no topo do arquivo: `AchievementTypeTag.jsx` (ícone da Progressão), `ProfileSummaryCard.jsx` (`STEAM = COLORS.accent`), `ui/Button.jsx` (variantes), `theme/styles.js`, `utils/toast.js` (info). `ui/rarity.js` usa só cores de raridade (não mudam).
+- Fundo escuro fixo em `rgba(10, 14, 21, …)` em 6 lugares (GameCard x2, AchievementSheet, AchievementsTab, PlatformLoginForm, GameScreen): trocar por um helper `withAlpha(COLORS.bg, a)`.
+
+Passos:
+1. `src/theme/theme.js`: `ACCENTS`, `BACKGROUNDS`, `palette(scheme)` (accent, accentStrong, accentSoft = accent a 14%, mais os tons do fundo), `withAlpha(hex, a)`.
+   - Esquema salvo em `expo-sqlite/kv-store` (`Storage.getItemSync`/`setItemSync`, chave `@color_scheme`), lido **de forma síncrona** ao carregar o arquivo: o app já abre na cor certa, sem piscar o azul.
+   - `applyScheme(scheme)` faz `Object.assign(COLORS, palette(scheme))`, refaz todos os estilos registrados, salva e avisa os inscritos.
+2. `themedStyles(() => ({ ... }))` no lugar de `StyleSheet.create({ ... })`: cria os estilos agora, guarda a função e os refaz no lugar a cada troca. Dentro continua `COLORS.x` (o objeto é o mesmo, só os valores mudam). Converter os 40 arquivos com um script (Babel: achar `StyleSheet.create` no topo do arquivo e trocar o texto), conferir com ESLint.
+3. Corrigir os 5 valores congelados listados acima (ler `COLORS` na hora de usar, ou função) e os 6 `rgba(10, 14, 21, …)`.
+4. Redesenhar o app na troca: hook `useColorScheme…` (nome sem conflito com o do RN, ex. `useAppScheme`) com `{ scheme, setScheme }`; em `app/_layout.jsx`, `<Stack key={versão do esquema}>` remonta as telas (os providers de conta, preferências e idioma ficam acima e não reiniciam). Antes de remontar, guardar "voltar para Configurações" e fazer `app/index.jsx` ir para `/(tabs)/SettingsStack` em vez de Jogos. Efeito colateral aceito: as bibliotecas releem o banco e sincronizam como ao abrir o app.
+5. Configurações: seção **Aparência** no topo, com "Cor de destaque" (4 bolinhas de 44 px com nome; a escolhida com aro e check) e "Fundo" (Noite | Preto), como no mock. Traduções novas (pt/en).
+6. Testes (`tests/theme.test.js`): paleta de cada esquema, `withAlpha`, troca refaz os estilos registrados, esquema inválido salvo cai no padrão, leitura do kv-store falhando não quebra. No emulador: trocar cada cor e fundo, conferir Biblioteca, jogo, conquistas, amigos, perfil, login, painéis e tab bar; reabrir o app e ver a cor salva.
+
+Ampliação (depois do primeiro corte):
+- **Roda de cores** (`src/components/ColorWheel.jsx`, com `react-native-svg`): anel de 72 fatias já nas cores que o app vai usar; tocar ou arrastar escolhe o tom, que só se aplica ao soltar (durante o arraste só o centro e o marcador mudam, e a rolagem da tela fica travada). (Depois os atalhos das 4 cores prontas saíram: só a roda.) O esquema guarda `accent` como chave de `ACCENTS` **ou** número do tom (0–359); `hueColors(tom)` gera destaque (HSL 90%/66%) e tom forte (80%/50%).
+- **7 fundos**: Noite, Preto, Grafite, Marinho, Ameixa, Floresta, Café, mostrados como miniaturas (fundo, um cartão e a cor de destaque atual).
+- ✅ **Fundo Claro**: textos, raridades, dourado, verde e vermelho mais escuros (sobrescritos em `bg.colors`); o destaque escurece (`hueColors(tom, true)`) e as 4 cores prontas viram o tom equivalente. Barra de status e ícones da barra de navegação seguem o fundo. Cores lidas na hora de usar (raridade, medalha, RA no Perfil) para não ficarem presas ao tema anterior
+
+Riscos: algum estilo fora do topo do arquivo ou cor escrita à mão que o script não pegue (procurar `#4FB3FF`, `79, 179, 255` e `#0A0E15` depois); `kv-store` precisa existir no Expo Go e no APK (vem com `expo-sqlite` 15, já instalado; confirmar no emulador).
+
+#### Parte B — Identidade visual única ✅
+
+Regra: **listas em linhas com divisória** (como a Biblioteca), **abas sempre sublinhadas**, **plataforma trocada pelo nome no topo**, **ordenação como linha de texto**; **cards só para grupos** (Perfil e Configurações).
+1. Amigos (`Friends.jsx`, `RaFriends.jsx`): `LibraryTopBar` no lugar do título + `PlatformPicker`; amigos em linhas; "N em comum" à direita.
+2. Jogos do amigo (`CommonGames.jsx`, `RaCommonGames.jsx`): abas sublinhadas "Em comum / Todos os jogos"; jogos em linhas, mantendo a comparação dos dois.
+3. Tela do jogo (`GameScreen.jsx`): abas sublinhadas Detalhes/Conquistas; `AchievementsTab.jsx` em linhas, raridade à direita sem pílula, filtros rápidos como texto na linha de ordenação.
+4. Reaproveitar `ListControls` (`SortLine`, `GameSearchField`) e as abas do `LibraryTopBar` (extrair um componente `UnderlineTabs`).
+
+Feito (v6.0.0):
+- ✅ Componentes novos: `UnderlineTabs`, `FriendHeader`, `DetailRows` (`DetailSection`, `InfoRow`, `LinkRow`), `SheetRows` (`OptionRow`, `ToggleRow`), `RangeSlider`, `ScreenTitle`. `PlatformPicker` saiu
+- ✅ Amigos, jogos do amigo, tela do jogo, conquistas e aba Detalhes (links primeiro, depois as informações) em linhas com divisória e abas sublinhadas
+- ✅ Painéis de filtro e ordenação, painel da conquista e comentários no visual novo; sem o espaço vazio embaixo dos painéis; o painel da conquista não pisca mais ao abrir (a entrada começa quando a janela aparece)
+- ✅ Perfil e Configurações sem cards, com o título fixo no topo
+- ✅ Tempo de mastery em "Quero jogar" virou um controle deslizante de duas alças (`MASTERY_STOPS`, `inTimeRange`)
+- Pendente aceito: a barra de navegação do Android fica preta enquanto um painel está aberto
 
 ## 6. Textos novos (i18n)
 

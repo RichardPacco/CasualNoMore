@@ -2,7 +2,8 @@
 // Keep this file CommonJS (module.exports) so both tailwind.config.js
 // (Node require) and app files (Babel import interop) can consume it.
 //
-// Paleta "Arcade Night" (redesign): tema único escuro.
+// Paleta "Arcade Night" (redesign): os valores do tema escuro padrão. Os
+// esquemas de cores (src/theme/theme.js) trocam estes valores no lugar.
 
 module.exports = {
     COLORS: {
@@ -19,6 +20,7 @@ module.exports = {
         textSoft: "#C9D3E0",    // texto de corpo em cards
         textMuted: "#8B97A8",   // texto de apoio (4.5:1 sobre surface)
         onAccent: "#06101C",    // texto sobre o azul de destaque
+        switchThumb: "#E8EEF6", // bolinha das chaves liga/desliga
 
         // --- destaque e estados ---
         accent: "#4FB3FF",

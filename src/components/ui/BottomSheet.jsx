@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useImperativeHandle, useRef } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { Animated, Modal, Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import AppText from "./AppText";
 
 const HIDDEN_OFFSET = 700; // deslocamento do painel fechado (fora da tela)
@@ -18,21 +18,30 @@ const HIDDEN_OFFSET = 700; // deslocamento do painel fechado (fora da tela)
  */
 export default function BottomSheet({ ref, visible, onClose, title, maxHeight = "88%", children }) {
     const { t } = useLanguage();
-    const insets = useSafeAreaInsets();
     const anim = useRef(new Animated.Value(HIDDEN_OFFSET)).current;
     const backdrop = useRef(new Animated.Value(0)).current;
     const closingRef = useRef(false);
 
-    useEffect(() => {
+    // Ao abrir: painel fora da tela e fundo transparente, até a janela aparecer.
+    // useLayoutEffect: roda antes de qualquer onShow, que não pode ser desfeito
+    useLayoutEffect(() => {
         if (!visible) return;
         closingRef.current = false;
         anim.setValue(HIDDEN_OFFSET);
         backdrop.setValue(0);
+    }, [visible, anim, backdrop]);
+
+    /**
+     * Entrada: só quando a janela do Modal já está na tela (onShow). Começar
+     * antes fazia a animação correr com a janela ainda invisível: o painel
+     * aparecia no meio do caminho e dava um salto (piscava).
+     */
+    const enter = () => {
         Animated.parallel([
             Animated.timing(anim, { toValue: 0, duration: 250, useNativeDriver: true }),
             Animated.timing(backdrop, { toValue: 1, duration: 200, useNativeDriver: true }),
         ]).start();
-    }, [visible, anim, backdrop]);
+    };
 
     /** Fecha com animação de saída e chama onClose ao terminar. */
     const close = () => {
@@ -50,15 +59,24 @@ export default function BottomSheet({ ref, visible, onClose, title, maxHeight = 
     useImperativeHandle(ref, () => ({ close }));
 
     return (
-        <Modal transparent visible={visible} animationType="none" statusBarTranslucent onRequestClose={close}>
+        <Modal
+            transparent
+            visible={visible}
+            animationType="none"
+            statusBarTranslucent
+            onShow={enter}
+            onRequestClose={close}
+        >
             <Animated.View style={[styles.backdrop, { opacity: backdrop }]}>
                 <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t("close")} />
             </Animated.View>
+            {/* a janela termina acima da barra do sistema (edgeToEdgeEnabled: false),
+                e dentro do Modal os insets vêm zerados: só a margem fixa */}
             <Animated.View
                 accessibilityViewIsModal
                 style={[
                     styles.sheet,
-                    { maxHeight, paddingBottom: 24 + insets.bottom, transform: [{ translateY: anim }] },
+                    { maxHeight, paddingBottom: 16, transform: [{ translateY: anim }] },
                 ]}
             >
                 <View style={styles.handle} />
@@ -81,7 +99,7 @@ export default function BottomSheet({ ref, visible, onClose, title, maxHeight = 
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(3, 6, 10, 0.72)" },
     sheet: {
         position: "absolute",
@@ -98,7 +116,7 @@ const styles = StyleSheet.create({
         gap: 18,
         elevation: 12,
     },
-    handle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: "#364256" },
+    handle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: COLORS.border },
     header: { flexDirection: "row", alignItems: "center", gap: 12 },
     closeButton: {
         width: 44,
@@ -108,4 +126,4 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-});
+}));

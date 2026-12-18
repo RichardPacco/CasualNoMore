@@ -1,13 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, View } from "react-native";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 // medalha de jogo completo, a mesma de antes do redesign
 const completionIcon = require("../../assets/images/completion_icon.png");
 
-// prata para o "completo" do RA (100% em softcore)
-const SILVER = "#C9D3E0";
+// prata para o "completo" do RA (100% em softcore): o cinza de texto do tema
+const silver = () => COLORS.textSoft;
 
 /**
  * Medalha do card pelo nível (`award` do LibraryGame):
@@ -38,13 +39,13 @@ export default function AwardMedal({ award, size = 24 }) {
     return (
         <Image
             source={completionIcon}
-            style={[{ width: size, height: size }, award === "completed" && { tintColor: SILVER }]}
+            style={[{ width: size, height: size }, award === "completed" && { tintColor: silver() }]}
             resizeMode="contain"
             accessibilityLabel={label}
         />
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     flag: { backgroundColor: COLORS.accentSoft, alignItems: "center", justifyContent: "center" },
-});
+}));

@@ -1,19 +1,27 @@
 import GameCard from "@/src/components/GameCard";
-import { AppText, Button, Chip, ProgressBar, TextField } from "@/src/components/ui";
+import { AppText, Button, ProgressBar } from "@/src/components/ui";
+import LibraryTopBar from "@/src/components/LibraryTopBar";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
+import { ActiveFilters, GameSearchField, SortLine } from "@/src/components/ListControls";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import FilterSortSheet from "@/src/components/FilterSortSheet";
-import PlatformPicker from "@/src/components/PlatformPicker";
+import RadioSheet from "@/src/components/RadioSheet";
+import ScrollTopButton, { SCROLL_TOP_OFFSET } from "@/src/components/ScrollTopButton";
 import { RA_SITE_URL } from "@/src/api/retroachievements";
+import { useLibraryCount } from "@/src/context/LibraryCountContext";
 import { useSettings } from "@/src/context/SettingsContext";
 import useLibrary from "@/src/hooks/useLibrary";
 import { getPlatform } from "@/src/platforms";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
+import { compareText } from "@/src/utils/compareText";
 import { openLink } from "@/src/utils/openLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Pressable from "@/src/components/ui/Pressable";
 
@@ -24,9 +32,9 @@ const STEAM_PRIVACY_URL = "https://steamcommunity.com/my/edit/settings";
 const VIEW_MODE_KEY = "@library_view_mode";
 const VIEW_MODES = ["compact", "card", "grid"];
 const VIEW_MODE_OPTIONS = [
-    { value: "compact", icon: "list", label: "viewCompact" },
-    { value: "card", icon: "albums-outline", label: "viewCards" },
-    { value: "grid", icon: "grid-outline", label: "viewGrid" },
+    { value: "compact", icon: "list", label: "viewCompact", short: "viewCompactShort" },
+    { value: "card", icon: "albums-outline", label: "viewCards", short: "viewCardsShort" },
+    { value: "grid", icon: "grid-outline", label: "viewGrid", short: "viewGrid" },
 ];
 
 /** Jogo tem conquistas e todas foram desbloqueadas. */
@@ -58,22 +66,22 @@ function filterRule(value) {
 }
 
 /**
- * Biblioteca (redesign, prancheta 04): lista de jogos do usuário com busca,
- * chips de filtro, ordenação, seções de fixados e jogados recentemente,
- * e progresso de conquistas.
+ * Biblioteca: lista de jogos do usuário com busca, filtros, ordenação, seções
+ * de fixados e jogados recentemente, e progresso de conquistas. No topo, a
+ * plataforma (tocar troca) e, no RA, a aba "Quero jogar" (RaWantToPlay). Os
+ * filtros, o console e o modo de exibição ficam no painel de filtros.
  *
  * Os jogos vêm do useLibrary, já no formato comum (LibraryGame). Uma
- * plataforma por vez: com mais de uma conectada, o seletor no topo troca entre
- * elas. Filtros e ordenações disponíveis vêm da plataforma (`library` no
+ * plataforma por vez. Filtros e ordenações disponíveis vêm da plataforma (`library` no
  * módulo dela); o RA tem ainda filtro de console e esconder hacks/subsets.
  */
-export default function GameList({ navigation }) {
+export default function GameList({ navigation, route }) {
     const { t: tr } = useLanguage();
     const { settings, updateSettings } = useSettings();
     const {
         platforms, active, setActive,
         games, loading, progress, syncing, refreshingRecent, error, turbo, toggleTurbo,
-        reload, refreshRecent, refreshGame, togglePin, reloadGame, wantToPlayCount,
+        reload, refreshRecent, refreshGame, togglePin, reloadGame, wantToPlayCount, reloadWantToPlay,
     } = useLibrary();
     // o que a biblioteca da plataforma ativa oferece (filtros, ordenações, turbo...)
     const libraryOptions = getPlatform(active).library;
@@ -92,8 +100,46 @@ export default function GameList({ navigation }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- só na troca de plataforma
     }, [active]);
     const [refreshing, setRefreshing] = useState(false);
-    // painel único de filtrar e ordenar (aberto por "Mais filtros" ou pelo botão de ordenar)
+    // painéis: filtros e ordenação
     const [sheetVisible, setSheetVisible] = useState(false);
+    const [sortVisible, setSortVisible] = useState(false);
+
+    // "Quero jogar" volta para cá com a plataforma escolhida no topo dela
+    const requestedPlatform = route.params?.platform;
+    useEffect(() => {
+        if (!requestedPlatform) return;
+        setActive(requestedPlatform);
+        navigation.setParams({ platform: undefined });
+    }, [requestedPlatform, setActive, navigation]);
+
+    // a aba "Meus jogos" também aparece em "Quero jogar"
+    const { setCount: setLibraryCount } = useLibraryCount();
+    const raCount = active === "ra" ? games.length : null;
+    useEffect(() => {
+        if (raCount !== null) setLibraryCount(raCount);
+    }, [raCount, setLibraryCount]);
+
+    // Prepara "Quero jogar" em segundo plano depois que a biblioteca do RA
+    // carrega: a primeira entrada na aba também fica imediata
+    const preloaded = useRef(false);
+    const canPreload = active === "ra" && !loading && !syncing;
+    useEffect(() => {
+        if (!canPreload || preloaded.current) return;
+        const timer = setTimeout(() => {
+            preloaded.current = true;
+            navigation.preload("RaWantToPlay");
+        }, 1000);
+        return () => clearTimeout(timer);
+    }, [canPreload, navigation]);
+
+    // A troca de plataforma anima a lista; abrir a tela, não
+    const switched = useRef(false);
+    const firstActive = useRef(active);
+    if (active !== firstActive.current) switched.current = true;
+
+    // jogo com os detalhes abertos (um por vez)
+    const [expandedKey, setExpandedKey] = useState(null);
+    const toggleDetails = useCallback((game) => setExpandedKey(k => (k === game.key ? null : game.key)), []);
 
     // Modo de exibição da lista: "compact" (sem imagem), "card" ou "grid"
     // (2 colunas). Fica salvo no aparelho; se a leitura falhar, usa "card".
@@ -128,12 +174,13 @@ export default function GameList({ navigation }) {
 
     useEffect(() => {
         return navigation.addListener("focus", () => {
+            reloadWantToPlay();
             const game = lastOpenedRef.current;
             if (!game) return;
             lastOpenedRef.current = null;
             reloadGame(game);
         });
-    }, [navigation, reloadGame]);
+    }, [navigation, reloadGame, reloadWantToPlay]);
 
     /**
      * Renderiza um card de jogo na lista virtualizada (FlashList).
@@ -148,6 +195,8 @@ export default function GameList({ navigation }) {
                     onLongPress={refreshGame}
                     onTogglePin={togglePin}
                     variant={viewMode}
+                    expanded={item.key === expandedKey}
+                    onToggleDetails={toggleDetails}
                 />
             );
             if (viewMode !== "grid") return card;
@@ -158,7 +207,7 @@ export default function GameList({ navigation }) {
                 </View>
             );
         },
-        [navigation, openGame, refreshGame, togglePin, viewMode]
+        [navigation, openGame, refreshGame, togglePin, viewMode, expandedKey, toggleDetails]
     );
 
     const filterOptions = useMemo(() => [
@@ -191,7 +240,7 @@ export default function GameList({ navigation }) {
             entry.count++;
             byId.set(g.console.id, entry);
         }
-        return [...byId.values()].sort((a, b) => a.label.localeCompare(b.label));
+        return [...byId.values()].sort((a, b) => compareText(a.label, b.label));
     }, [games, libraryOptions]);
 
     /** Jogos do console escolhido (todos se `consoleId` for null). */
@@ -237,7 +286,7 @@ export default function GameList({ navigation }) {
                 result = [...result].sort((a, b) => playtimeOf(b) - playtimeOf(a));
                 break;
             case "name":
-                result = [...result].sort((a, b) => a.name.localeCompare(b.name));
+                result = [...result].sort((a, b) => compareText(a.title, b.title));
                 break;
             case "progress":
                 result = [...result].sort((a, b) => {
@@ -283,7 +332,8 @@ export default function GameList({ navigation }) {
 
     // debounce search query
     useEffect(() => {
-        const t = setTimeout(() => setDebouncedQuery(searchQuery), 300);
+        // limpar a busca vale na hora
+        const t = setTimeout(() => setDebouncedQuery(searchQuery), searchQuery ? 300 : 0);
         return () => clearTimeout(t);
     }, [searchQuery]);
 
@@ -306,13 +356,19 @@ export default function GameList({ navigation }) {
         </Pressable>
     );
 
+    // Topo: a plataforma; com mais de uma conectada, tocar nela troca para a
+    // próxima (com duas, alterna entre elas)
+    const nextPlatform = platforms.length > 1
+        ? platforms[(platforms.indexOf(active) + 1) % platforms.length]
+        : null;
+    const topBarTitle = {
+        title: getPlatform(active).label,
+        onTitlePress: nextPlatform ? () => setActive(nextPlatform) : null,
+        nextTitle: nextPlatform ? getPlatform(nextPlatform).label : null,
+    };
+
     // Primeira sincronização (banco ainda vazio): título, card de progresso e
     // linhas-esqueleto no lugar da lista (redesign, prancheta 13).
-    // Seletor de plataforma (só com mais de uma conectada)
-    const platformPicker = platforms.length > 1
-        ? <PlatformPicker value={active} onChange={setActive} />
-        : null;
-
     if (loading && games.length === 0) {
         // progresso numérico só na Steam; no RA, só o indicador girando
         const pct = progress?.total ? (progress.current / progress.total) * 100 : 0;
@@ -320,10 +376,9 @@ export default function GameList({ navigation }) {
             <View style={styles.screen}>
                 <View style={[styles.header, { gap: 16 }]}>
                     <View style={{ gap: 2 }}>
-                        <AppText variant="title">{tr("libraryTitle")}</AppText>
+                        <LibraryTopBar {...topBarTitle} />
                         <AppText variant="muted">{tr("firstSync")}</AppText>
                     </View>
-                    {platformPicker}
                     <View style={styles.syncCard} accessibilityRole="progressbar" accessibilityLabel={tr("syncSearching")}>
                         <View style={styles.syncTop}>
                             <AppText variant="itemName" style={{ flex: 1 }}>{tr("syncSearching")}</AppText>
@@ -364,11 +419,22 @@ export default function GameList({ navigation }) {
     const listData = recentBlock ? recentBlock.rest.filter(g => !g.pinned) : pinnedBlock.rest;
     const hasTopBlocks = pinnedRows.length > 0 || recentRows.length > 0;
 
-    // Chips rápidos; os outros filtros ficam em "Mais filtros"
-    const QUICK_FILTERS = ["all", "progress", "completed"];
-    const moreSelected = !QUICK_FILTERS.includes(filter);
     const filterLabel = (value) => filterOptions.find(o => o.value === value)?.label ?? value;
     const sortLabel = sortOptions.find(o => o.value === sort)?.label ?? "";
+
+    // Filtros ligados, mostrados acima da lista com o X para tirar
+    const activeFilters = [
+        filter !== "all" && {
+            key: "filter",
+            label: `${filterLabel(filter)} ${filterCounts[filter] ?? 0}`,
+            onClear: () => setFilter("all"),
+        },
+        consoleFilter != null && {
+            key: "console",
+            label: consoleOptions?.find(o => o.value === consoleFilter)?.label ?? tr("console"),
+            onClear: () => setConsoleFilter(null),
+        },
+    ].filter(Boolean);
 
     const renderRow = (g) => {
         const card = (
@@ -380,6 +446,8 @@ export default function GameList({ navigation }) {
                 onLongPress={refreshGame}
                 onTogglePin={togglePin}
                 variant={viewMode}
+                expanded={g.key === expandedKey}
+                onToggleDetails={toggleDetails}
             />
         );
         // na grade, cada card ocupa meia largura (ver styles.sectionGrid)
@@ -392,128 +460,41 @@ export default function GameList({ navigation }) {
 
     return (
         <View style={styles.screen}>
-            {/* Cabeçalho fixo: título, atualizar recentes, busca, ordenação e chips */}
+            {/* Cabeçalho fixo: plataforma, atualizar recentes, filtros, abas, busca e ordenação */}
             <View style={styles.header}>
-                <View style={styles.titleRow}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                        <AppText variant="title">{tr("libraryTitle")}</AppText>
-                        <AppText variant="muted">
-                            {tr("librarySubtitle", { count: games.length, completed: filterCounts.completed ?? 0 })}
-                        </AppText>
-                    </View>
-                    {/* Modo de exibição: lista sem imagem, cards ou grade */}
-                    <View style={styles.viewToggle} accessibilityRole="radiogroup" accessibilityLabel={tr("viewModeLabel")}>
-                        {VIEW_MODE_OPTIONS.map(opt => {
-                            const on = viewMode === opt.value;
-                            return (
-                                <Pressable
-                                    key={opt.value}
-                                    onPress={() => setViewMode(opt.value)}
-                                    accessibilityRole="radio"
-                                    accessibilityState={{ checked: on }}
-                                    accessibilityLabel={tr(opt.label)}
-                                    hitSlop={{ top: 4, bottom: 4 }}
-                                    style={[styles.viewOption, on && styles.viewOptionOn]}
-                                >
-                                    <Ionicons name={opt.icon} size={18} color={on ? COLORS.accent : COLORS.textMuted} />
-                                </Pressable>
-                            );
-                        })}
-                    </View>
-                    <Pressable
-                        onPress={() => refreshRecent(false)}
+                <LibraryTopBar
+                    {...topBarTitle}
+                    refresh={{
+                        onPress: () => refreshRecent(false),
+                        busy: refreshingRecent,
                         // desativado durante a sincronização completa, que já
                         // atualiza tudo (inclusive os recentes)
-                        disabled={refreshingRecent || syncing}
-                        accessibilityRole="button"
-                        accessibilityLabel={tr("refreshRecentGames")}
-                        accessibilityState={{ disabled: refreshingRecent || syncing, busy: refreshingRecent }}
-                        style={({ pressed }) => [
-                            styles.iconButton,
-                            { opacity: !refreshingRecent && syncing ? 0.5 : pressed ? 0.8 : 1 },
-                        ]}
-                    >
-                        {refreshingRecent ? (
-                            <ActivityIndicator size="small" color={COLORS.accent} />
-                        ) : (
-                            <Ionicons name="refresh" size={20} color={COLORS.accent} />
-                        )}
-                    </Pressable>
-                </View>
-
-                {platformPicker}
-
-                {/* RA: lista "Quero jogar" numa tela própria */}
-                {active === "ra" && (
-                    <Pressable
-                        onPress={() => navigation.navigate("RaWantToPlay")}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${tr("wantToPlay")}, ${tr("raGamesCount", { count: wantToPlayCount })}`}
-                        style={({ pressed }) => [styles.wtpRow, { opacity: pressed ? 0.8 : 1 }]}
-                    >
-                        <Ionicons name="bookmark-outline" size={18} color={COLORS.gold} />
-                        <AppText variant="itemName" style={{ flex: 1, fontSize: 15 }}>{tr("wantToPlay")}</AppText>
-                        <AppText variant="muted">{tr("raGamesCount", { count: wantToPlayCount })}</AppText>
-                        <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
-                    </Pressable>
-                )}
-
-                <View style={styles.searchRow}>
-                    <TextField
-                        value={searchQuery}
-                        onChangeText={setSearchQuery}
-                        placeholder={tr("searchGamesPlaceholder")}
-                        accessibilityLabel={tr("searchGamesPlaceholder")}
-                        returnKeyType="search"
-                        onSubmitEditing={() => Keyboard.dismiss()}
-                        containerStyle={{ flex: 1 }}
-                        left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
-                        right={searchQuery ? (
-                            <Pressable
-                                onPress={() => { setSearchQuery(""); setDebouncedQuery(""); }}
-                                accessibilityRole="button"
-                                accessibilityLabel={tr("clearSearch")}
-                                style={styles.clearButton}
-                            >
-                                <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
-                            </Pressable>
-                        ) : null}
-                    />
-                    <Pressable
-                        onPress={() => setSheetVisible(true)}
-                        accessibilityRole="button"
+                        disabled: syncing,
+                        label: tr("refreshRecentGames"),
+                    }}
+                    onOpenFilters={() => setSheetVisible(true)}
+                    filtersActive={activeFilters.length > 0}
+                    tabs={active === "ra" ? [
+                        { key: "library", label: tr("myGames"), count: games.length },
+                        { key: "wantToPlay", label: tr("wantToPlay"), count: wantToPlayCount },
+                    ] : null}
+                    tab="library"
+                    onTab={() => navigation.navigate("RaWantToPlay")}
+                />
+                <GameSearchField value={searchQuery} onChange={setSearchQuery} />
+                <View>
+                    <SortLine
+                        label={sortLabel}
+                        dir={sort === "name" ? "asc" : "desc"}
+                        onPress={() => setSortVisible(true)}
                         accessibilityLabel={tr("sortButton", { sort: sortLabel })}
-                        style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.8 : 1 }]}
-                    >
-                        <Ionicons name="swap-vertical" size={20} color={COLORS.textSoft} />
-                        {(sort !== "recentPlaytime" || consoleFilter != null) && <View style={styles.dot} />}
-                    </Pressable>
-                </View>
-
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.chips}
-                    keyboardShouldPersistTaps="handled"
-                >
-                    {QUICK_FILTERS.map(value => (
-                        <Chip
-                            key={value}
-                            label={filterLabel(value)}
-                            count={filterCounts[value]}
-                            selected={filter === value}
-                            onPress={() => setFilter(value)}
-                        />
-                    ))}
-                    <Chip
-                        label={moreSelected ? filterLabel(filter) : tr("moreFilters")}
-                        count={moreSelected ? filterCounts[filter] : undefined}
-                        selected={moreSelected}
-                        onPress={() => setSheetVisible(true)}
                     />
-                </ScrollView>
+                    <ActiveFilters items={activeFilters} />
+                </View>
             </View>
 
+            {/* a lista da outra plataforma aparece com um fade rápido */}
+            <Animated.View key={active} entering={switched.current ? FadeIn.duration(220) : undefined} style={{ flex: 1 }}>
             <PullToRefresh refreshing={refreshing} onRefresh={onRefresh} enabled={!syncing}>
                 <FlashList
                     key={`${active}-${filter}-${sort}-${consoleFilter}-${debouncedQuery}-${!!recentBlock}-${pinnedBlock.pinned.length}-${viewMode}`}
@@ -526,7 +507,7 @@ export default function GameList({ navigation }) {
                     contentContainerStyle={styles.listContent}
                     keyboardShouldPersistTaps="handled"
                     onScroll={(e) => {
-                        setShowTopButton(e.nativeEvent.contentOffset.y > 400);
+                        setShowTopButton(e.nativeEvent.contentOffset.y > SCROLL_TOP_OFFSET);
                     }}
                     ListHeaderComponent={
                         <View style={styles.blocks}>
@@ -562,7 +543,7 @@ export default function GameList({ navigation }) {
                             )}
 
                             {hasTopBlocks && listData.length > 0 && (
-                                <AppText variant="label" style={{ marginBottom: 10 }}>{tr("allGamesSeparator")}</AppText>
+                                <AppText variant="label" style={viewMode === "grid" ? { marginBottom: 10 } : null}>{tr("allGamesSeparator")}</AppText>
                             )}
                         </View>
                     }
@@ -599,18 +580,19 @@ export default function GameList({ navigation }) {
                     }
                 />
             </PullToRefresh>
+            </Animated.View>
 
             {/* Voltar ao topo: aparece depois de rolar, acima da tab bar */}
-            {showTopButton && (
-                <Pressable
-                    onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
-                    accessibilityRole="button"
-                    accessibilityLabel={tr("scrollToTop")}
-                    style={({ pressed }) => [styles.topButton, { opacity: pressed ? 0.8 : 1 }]}
-                >
-                    <Ionicons name="chevron-up" size={22} color={COLORS.accent} />
-                </Pressable>
-            )}
+            <ScrollTopButton visible={showTopButton} listRef={listRef} />
+
+            <RadioSheet
+                visible={sortVisible}
+                onClose={() => setSortVisible(false)}
+                title={tr("sortTitle")}
+                options={sortOptions}
+                selected={sort}
+                onSelect={setSort}
+            />
 
             <FilterSortSheet
                 visible={sheetVisible}
@@ -619,82 +601,43 @@ export default function GameList({ navigation }) {
                 counts={filterCounts}
                 computeCounts={countFilters}
                 filter={filter}
-                sortOptions={sortOptions}
-                sort={sort}
                 consoleOptions={consoleOptions}
                 consoleValue={consoleFilter}
                 toggles={libraryOptions.hasConsoleFilter ? [
                     { key: "hideHacks", label: tr("hideHacks"), value: settings.hideHacks, onChange: v => updateSettings({ hideHacks: v }) },
                     { key: "hideSubsets", label: tr("hideSubsets"), value: settings.hideSubsets, onChange: v => updateSettings({ hideSubsets: v }) },
                 ] : null}
-                onApply={({ filter: f, sort: s, console: c }) => {
+                onApply={({ filter: f, console: c }) => {
                     setFilter(f);
-                    setSort(s);
                     setConsoleFilter(c ?? null);
                 }}
+                top={(
+                    // Modo de exibição: vale na hora
+                    <View style={styles.section}>
+                        <AppText variant="label">{tr("viewModeLabel")}</AppText>
+                        <UnderlineTabs
+                            stretch
+                            tabs={VIEW_MODE_OPTIONS.map(opt => ({ key: opt.value, label: tr(opt.short), icon: opt.icon, accessibilityLabel: tr(opt.label) }))}
+                            value={viewMode}
+                            onChange={setViewMode}
+                        />
+                    </View>
+                )}
             />
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
-    header: { paddingHorizontal: 20, paddingTop: 20, gap: 14 },
-    titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-    viewToggle: {
-        flexDirection: "row",
-        padding: 3,
-        gap: 2,
-        borderRadius: 14,
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-    },
-    viewOption: { width: 36, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-    viewOptionOn: { backgroundColor: COLORS.accentSoft },
+    header: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
     // seções do topo na grade: 2 colunas com 10 px entre elas
     sectionGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
     gridCell: { width: "48.6%" },
-    // 48 px: mesma altura do campo de busca, para ficarem alinhados
-    iconButton: {
-        width: 48,
-        height: 48,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-        backgroundColor: COLORS.surface,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    dot: {
-        position: "absolute",
-        top: 9,
-        right: 9,
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: COLORS.gold,
-        borderWidth: 1,
-        borderColor: COLORS.surface,
-    },
-    wtpRow: {
-        minHeight: 48,
-        paddingHorizontal: 14,
-        borderRadius: 14,
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-    },
-    searchRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-    clearButton: { width: 36, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
-    chips: { gap: 8, paddingVertical: 5, paddingRight: 20 },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
-    listContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 110 },
+    listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
     blocks: { gap: 16, paddingBottom: 4 },
-    section: { gap: 10 },
+    section: { gap: 4 },
     syncCard: {
         padding: 14,
         borderRadius: 16,
@@ -715,7 +658,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: COLORS.border,
     },
-    turboOn: { borderColor: COLORS.gold, backgroundColor: "rgba(255, 179, 0, 0.12)" },
+    turboOn: { borderColor: COLORS.gold, backgroundColor: withAlpha(COLORS.gold, 0.12) },
     turboLabel: { fontFamily: FONTS.bodySemibold, fontSize: 12 },
     helpLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
     skeletonRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: COLORS.surface },
@@ -731,22 +674,4 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         marginBottom: 6,
     },
-    topButton: {
-        position: "absolute",
-        right: 20,
-        bottom: 100,
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: COLORS.surface2,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        alignItems: "center",
-        justifyContent: "center",
-        elevation: 6,
-        shadowColor: "#000",
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 4 },
-    },
-});
+}));

@@ -24,6 +24,8 @@ export function toLibraryGame(row) {
         platform: "steam",
         id: row.appid,
         name: row.name || "",
+        title: row.name || "",
+        tags: [],
         // Imagens: URL da loja (com hash, funciona para jogos novos) primeiro;
         // depois os CDNs antigos montados pelo appid.
         image: {

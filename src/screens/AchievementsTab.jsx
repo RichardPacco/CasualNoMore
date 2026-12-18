@@ -1,10 +1,13 @@
 import AchievementSheet from "@/src/components/AchievementSheet";
 import AchievementTypeTag from "@/src/components/AchievementTypeTag";
+import { GameSearchField, SortLine } from "@/src/components/ListControls";
 import RadioSheet from "@/src/components/RadioSheet";
-import { AppText, Button, Chip, ProgressBar, TextField, rarityColor } from "@/src/components/ui";
+import ScrollTopButton, { SCROLL_TOP_OFFSET } from "@/src/components/ScrollTopButton";
+import { AppText, Button, ProgressBar, rarityColor } from "@/src/components/ui";
 import useAchievements from "@/src/hooks/useAchievements";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { achievementIconUri } from "@/src/utils/cdn";
 import { formatDate } from "@/src/utils/formatDate";
 import { formatPercent } from "@/src/utils/formatPercent";
@@ -12,7 +15,7 @@ import { showToast } from "@/src/utils/toast";
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { AuthContext } from "@/src/context/AuthContext";
 import { updateGameAchievements } from "@/src/database/db";
@@ -27,7 +30,7 @@ function iconFallbackUri(uri, appid) {
 /**
  * Linha de uma conquista (redesign, prancheta 07): ícone com borda na cor da
  * raridade (apagado e com cadeado se bloqueada), nome, descrição, data de
- * desbloqueio e etiqueta com o % global. Toque ou toque longo abre o painel
+ * desbloqueio e o % global à direita, em texto na cor da raridade. Toque ou toque longo abre o painel
  * da conquista com os atalhos de guia.
  * Conquistas do RetroAchievements (têm `points`) mostram também os pontos e
  * o tipo (Progressão, Vitória, Perdível).
@@ -94,17 +97,36 @@ function AchievementRowComponent({ item, game, onOpen }) {
             </View>
 
             <View style={styles.rarityCol}>
-                <Text style={[styles.pill, { color: rarity, backgroundColor: `${rarity}1F` }]}>{percentText}</Text>
+                <Text style={[styles.rarity, { color: rarity }]}>{percentText}</Text>
                 {/* RA: só hardcore, em dourado, embaixo da porcentagem total */}
-                {hardcoreText && (
-                    <Text style={[styles.pill, { color: COLORS.gold, backgroundColor: `${COLORS.gold}1F` }]}>{hardcoreText}</Text>
-                )}
+                {hardcoreText && <Text style={[styles.rarityHardcore]}>{hardcoreText}</Text>}
             </View>
         </Pressable>
     );
 }
 
 const AchievementRow = memo(AchievementRowComponent);
+
+/**
+ * Um filtro da linha de filtros: nome e contagem em texto; ligado, na cor de
+ * destaque (ou `onColor`). `toggle`: liga/desliga (Perdíveis) em vez de escolha.
+ */
+function FilterText({ label, count, on, onPress, onColor, toggle = false }) {
+    const color = on ? (onColor ?? COLORS.accent) : COLORS.textMuted;
+    return (
+        <Pressable
+            onPress={onPress}
+            accessibilityRole={toggle ? "switch" : "radio"}
+            accessibilityState={toggle ? { checked: on } : { selected: on }}
+            accessibilityLabel={`${label}, ${count}`}
+            hitSlop={{ top: 8, bottom: 8 }}
+            style={({ pressed }) => [styles.filter, { opacity: pressed ? 0.7 : 1 }]}
+        >
+            <Text style={[styles.filterLabel, { color }, on && styles.filterLabelOn]}>{label}</Text>
+            <Text style={[styles.filterCount, on && { color }]}>{count}</Text>
+        </Pressable>
+    );
+}
 
 /**
  * Tipos de ordenação: rótulo e direção padrão. "asc" (crescente) segue a
@@ -327,83 +349,60 @@ export default function AchievementsTab({ game, data = null }) {
                     <ProgressBar value={percent} height={6} />
                 </View>
 
-                {/* Busca, ordenação e atualizar */}
-                <View style={styles.searchRow}>
-                    <TextField
-                        value={searchQuery}
-                        onChangeText={setSearchQuery}
-                        placeholder={tr("achSearchPlaceholder")}
-                        accessibilityLabel={tr("achSearchPlaceholder")}
-                        returnKeyType="search"
-                        onSubmitEditing={() => Keyboard.dismiss()}
-                        containerStyle={{ flex: 1 }}
-                        left={<Ionicons name="search" size={18} color={COLORS.textMuted} />}
-                        right={searchQuery ? (
-                            <Pressable
-                                onPress={() => { setSearchQuery(""); setDebouncedQuery(""); }}
-                                accessibilityRole="button"
-                                accessibilityLabel={tr("clearSearch")}
-                                style={styles.clearButton}
-                            >
-                                <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
-                            </Pressable>
-                        ) : null}
-                    />
-                    <Pressable
+                {/* Busca, ordenação (com o atualizar) e filtros, como na biblioteca */}
+                <GameSearchField value={searchQuery} onChange={setSearchQuery} placeholder={tr("achSearchPlaceholder")} />
+                <View>
+                    <SortLine
+                        label={sortLabel}
+                        dir={sortDir}
                         onPress={() => setSortVisible(true)}
-                        accessibilityRole="button"
                         accessibilityLabel={tr("sortButton", { sort: `${sortLabel}, ${dirLabel}` })}
-                        style={({ pressed }) => [styles.sortButton, { opacity: pressed ? 0.8 : 1 }]}
                     >
-                        <Ionicons name={sortDir === "asc" ? "arrow-up" : "arrow-down"} size={16} color={COLORS.textSoft} />
-                        <Text style={styles.sortLabel} numberOfLines={1}>{sortLabel}</Text>
-                    </Pressable>
-                    <Pressable
-                        onPress={onRefresh}
-                        disabled={refreshing}
-                        accessibilityRole="button"
-                        accessibilityLabel={tr("refreshAchievements")}
-                        accessibilityState={{ busy: refreshing, disabled: refreshing }}
-                        style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.8 : 1 }]}
-                    >
-                        {refreshing ? (
-                            <ActivityIndicator size="small" color={COLORS.accent} />
-                        ) : (
-                            <Ionicons name="refresh" size={20} color={COLORS.accent} />
-                        )}
-                    </Pressable>
-                </View>
+                        <Pressable
+                            onPress={onRefresh}
+                            disabled={refreshing}
+                            accessibilityRole="button"
+                            accessibilityLabel={tr("refreshAchievements")}
+                            accessibilityState={{ busy: refreshing, disabled: refreshing }}
+                            hitSlop={8}
+                            style={({ pressed }) => [styles.refresh, { opacity: pressed ? 0.7 : 1 }]}
+                        >
+                            {refreshing
+                                ? <ActivityIndicator size="small" color={COLORS.accent} />
+                                : <Ionicons name="refresh" size={20} color={COLORS.accent} />}
+                        </Pressable>
+                    </SortLine>
 
-                {/* Filtro: chips em linha com rolagem lateral, como na biblioteca */}
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.chips}
-                    keyboardShouldPersistTaps="handled"
-                >
-                    {filterOptions.map((opt, index) => (
-                        <View key={opt.value} style={styles.chipGroup}>
-                            <Chip
-                                label={opt.label}
-                                count={filterCounts[opt.value]}
-                                selected={filter === opt.value}
-                                onPress={() => setFilter(opt.value)}
-                            />
-                            {/* "Perdíveis" logo depois de "Todas", para aparecer sem rolar */}
-                            {index === 0 && hasMissable && (
-                                <Chip
-                                    label={tr("filterMissable")}
-                                    count={filterCounts.missable}
-                                    selected={missableOn}
-                                    onPress={() => setOnlyMissable(v => !v)}
-                                    accessibilityRole="switch"
-                                    accessibilityState={{ checked: missableOn }}
-                                    style={!missableOn && styles.missableChip}
+                    {/* Filtros em texto: o escolhido na cor de destaque */}
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.filters}
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        {filterOptions.map((opt, index) => (
+                            <View key={opt.value} style={styles.filterGroup}>
+                                <FilterText
+                                    label={opt.label}
+                                    count={filterCounts[opt.value]}
+                                    on={filter === opt.value}
+                                    onPress={() => setFilter(opt.value)}
                                 />
-                            )}
-                        </View>
-                    ))}
-                </ScrollView>
+                                {/* "Perdíveis" logo depois de "Todas", para aparecer sem rolar */}
+                                {index === 0 && hasMissable && (
+                                    <FilterText
+                                        label={tr("filterMissable")}
+                                        count={filterCounts.missable}
+                                        on={missableOn}
+                                        onColor={COLORS.danger}
+                                        toggle
+                                        onPress={() => setOnlyMissable(v => !v)}
+                                    />
+                                )}
+                            </View>
+                        ))}
+                    </ScrollView>
+                </View>
             </View>
 
             <FlashList
@@ -415,7 +414,7 @@ export default function AchievementsTab({ game, data = null }) {
                 contentContainerStyle={styles.listContent}
                 keyboardShouldPersistTaps="handled"
                 onScroll={(e) => {
-                    setShowTopButton(e.nativeEvent.contentOffset.y > 400);
+                    setShowTopButton(e.nativeEvent.contentOffset.y > SCROLL_TOP_OFFSET);
                 }}
                 ListEmptyComponent={
                     <View style={{ paddingVertical: 40, alignItems: "center" }}>
@@ -424,16 +423,7 @@ export default function AchievementsTab({ game, data = null }) {
                 }
             />
 
-            {showTopButton && (
-                <Pressable
-                    onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
-                    accessibilityRole="button"
-                    accessibilityLabel={tr("scrollToTop")}
-                    style={({ pressed }) => [styles.topButton, { opacity: pressed ? 0.8 : 1 }]}
-                >
-                    <Ionicons name="chevron-up" size={22} color={COLORS.accent} />
-                </Pressable>
-            )}
+            <ScrollTopButton visible={showTopButton} listRef={listRef} />
 
             <RadioSheet
                 visible={sortVisible}
@@ -455,7 +445,7 @@ export default function AchievementsTab({ game, data = null }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     screen: { flex: 1, backgroundColor: COLORS.bg },
     center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32, backgroundColor: COLORS.bg },
     emptyIcon: {
@@ -466,52 +456,29 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-    header: { paddingHorizontal: 20, paddingTop: 14, gap: 12 },
-    progress: { gap: 8 },
+    header: { paddingHorizontal: 20, paddingTop: 14, gap: 8 },
+    progress: { gap: 8, paddingBottom: 6 },
     progressTop: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
     progressCount: { flexDirection: "row", alignItems: "baseline", gap: 6 },
     progressBig: { fontFamily: FONTS.display, fontSize: 34, lineHeight: 38, color: COLORS.text },
     progressPct: { fontFamily: FONTS.displaySemibold, fontSize: 18, color: COLORS.accent },
-    searchRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-    clearButton: { width: 36, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
-    sortButton: {
-        height: 48,
-        maxWidth: 120,
-        paddingHorizontal: 12,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-        backgroundColor: COLORS.surface,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-    },
-    sortLabel: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.textSoft, flexShrink: 1 },
-    iconButton: {
-        width: 48,
-        height: 48,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-        backgroundColor: COLORS.surface,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    // mesmo espaçamento dos chips da biblioteca
-    chips: { gap: 8, paddingVertical: 5, paddingRight: 20 },
-    chipGroup: { flexDirection: "row", gap: 8 },
-    // "Perdíveis" desligado: borda vermelha, a cor da etiqueta de perdível
-    missableChip: { borderColor: COLORS.danger },
+    refresh: { width: 36, height: 44, alignItems: "center", justifyContent: "center" },
+    filters: { gap: 18, paddingBottom: 6, paddingRight: 20 },
+    filterGroup: { flexDirection: "row", gap: 18 },
+    filter: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: 5 },
+    filterLabel: { fontFamily: FONTS.bodyMedium, fontSize: 14 },
+    filterLabelOn: { fontFamily: FONTS.bodySemibold },
+    filterCount: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
-    listContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 110 },
+    listContent: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 110 },
+    // linha com divisória, como a biblioteca (sem cartão)
     row: {
+        paddingVertical: 12,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        padding: 12,
-        marginBottom: 8,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: COLORS.borderSubtle,
     },
     iconFrame: { width: 48, height: 48, borderRadius: 12, borderWidth: 2, overflow: "hidden", backgroundColor: COLORS.surface2 },
     icon: { width: "100%", height: "100%" },
@@ -522,7 +489,7 @@ const styles = StyleSheet.create({
         width: 18,
         height: 18,
         borderRadius: 9,
-        backgroundColor: "rgba(10, 14, 21, 0.85)",
+        backgroundColor: withAlpha(COLORS.bg, 0.85),
         alignItems: "center",
         justifyContent: "center",
     },
@@ -533,30 +500,6 @@ const styles = StyleSheet.create({
     raMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 1 },
     points: { fontFamily: FONTS.bodySemibold, fontSize: 11, color: COLORS.gold },
     rarityCol: { alignItems: "flex-end", gap: 4 },
-    pill: {
-        fontFamily: FONTS.bodySemibold,
-        fontSize: 12,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        overflow: "hidden",
-    },
-    topButton: {
-        position: "absolute",
-        right: 20,
-        bottom: 100,
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: COLORS.surface2,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        alignItems: "center",
-        justifyContent: "center",
-        elevation: 6,
-        shadowColor: "#000",
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 4 },
-    },
-});
+    rarity: { fontFamily: FONTS.bodySemibold, fontSize: 13 },
+    rarityHardcore: { fontFamily: FONTS.bodySemibold, fontSize: 12, color: COLORS.gold },
+}));

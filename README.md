@@ -7,23 +7,23 @@ Browse your libraries, track your achievement progress, compare with friends and
 > This app is a personal project. It is not affiliated with Valve, Steam or RetroAchievements.
 > Retro achievement data: [RetroAchievements.org](https://retroachievements.org).
 
-Current version: **5.5.1**
+Current version: **6.0.0**
 
-**Download:** get the latest APK from the [Releases page](https://github.com/RichardPacco/CasualNoMore/releases). Once installed, the app updates itself from **Profile → Check for updates**.
+**Download:** get the latest APK from the [Releases page](https://github.com/RichardPacco/CasualNoMore/releases). Once installed, the app updates itself from **Settings → Check for updates**.
 
 ## Features
 
 ### Both platforms
-- **Single login flow:** Steam first, then RetroAchievements. Connect either one or both, and skip the one you don't use. You can connect or disconnect each platform later from the Profile.
+- **Single login flow:** Steam first, then RetroAchievements. Connect either one or both, and skip the one you don't use. You can connect or disconnect each platform later in Settings.
 - Up to 3 saved accounts per platform for quick login.
-- **Library** with one platform at a time (a Steam | RetroAchievements switch appears when both are connected):
-  - three view modes: compact list, cards and a two-column grid
-  - search, quick filter chips plus more filters (backlog, completed, with/without achievements, pinned...) and sorting
+- **Library** with one platform at a time (with both connected, tap the platform name at the top to switch):
+  - three view modes: list with images, list without images and a two-column grid
+  - search, filters (backlog, completed, with/without achievements, pinned...) and sorting
   - pinned games and a "recently played" section
 - **Game screen** with Details and Achievements tabs: rarity colors, unlock dates, search, filters and sorting, and an achievement sheet with guide search (Google, ChatGPT).
 - **Friends** with games in common and your progress next to theirs.
-- **Profile** with your stats and settings.
-- **In-app updates** (Android): Profile → Check for updates downloads the latest release and opens the installer.
+- **Profile** with your stats, and **Settings** for language, progress bars, links, accounts and updates.
+- **In-app updates** (Android): Settings → Check for updates downloads the latest release and opens the installer.
 - Local SQLite cache: everything opens instantly and works offline after the first sync.
 - Dark theme ("Arcade Night"), UI in Portuguese and English (with flags in the language picker).
 
@@ -36,6 +36,7 @@ Current version: **5.5.1**
 - Library synced in a few calls (the whole library comes from one paginated endpoint). Console filter, and options to hide hacks (hidden by default) and subsets.
 - Medals for **mastered** and **beaten** games.
 - Achievements show points, RetroPoints and type tags (**Progression**, **Win condition**, **Missable**). A **Missable** chip combines with the status filter (for example, locked missables). Default sort is the set author's order.
+- **Want to play** tab with your list from the site: mastery time, points per hour, RetroPoints and missables for each game, 11 sort options, filters and a random pick. The first visit fetches this data one game at a time, so long lists take a few minutes.
 - **Comments** for each achievement, 10 per page.
 - Details tab with console, release, genre, publisher, developer, player counts, and links to the game page, forum and guide on RetroAchievements.
 - **Friends:** following and followers (with a "Mutual" badge), and each friend's games with both players' hardcore progress.
@@ -223,23 +224,23 @@ Navegue pelas suas bibliotecas, acompanhe seu progresso de conquistas, compare c
 > Este app é um projeto pessoal. Não é afiliado à Valve, à Steam ou ao RetroAchievements.
 > Dados de conquistas retrô: [RetroAchievements.org](https://retroachievements.org).
 
-Versão atual: **5.5.1**
+Versão atual: **6.0.0**
 
-**Download:** baixe o APK mais recente na [página de Releases](https://github.com/RichardPacco/CasualNoMore/releases). Depois de instalado, o app se atualiza pelo **Perfil → Verificar atualização**.
+**Download:** baixe o APK mais recente na [página de Releases](https://github.com/RichardPacco/CasualNoMore/releases). Depois de instalado, o app se atualiza pelo **Configurações → Verificar atualização**.
 
 ## Funcionalidades
 
 ### As duas plataformas
-- **Login em fluxo único:** primeiro a Steam, depois o RetroAchievements. Conecte uma ou as duas e pule a que você não usa. Depois dá para conectar ou desconectar cada plataforma pelo Perfil.
+- **Login em fluxo único:** primeiro a Steam, depois o RetroAchievements. Conecte uma ou as duas e pule a que você não usa. Depois dá para conectar ou desconectar cada plataforma nas Configurações.
 - Até 3 contas salvas por plataforma para login rápido.
-- **Biblioteca** com uma plataforma por vez (um seletor Steam | RetroAchievements aparece com as duas conectadas):
-  - três modos de exibição: lista compacta, cards e grade de duas colunas
-  - busca, chips de filtro rápido e mais filtros (backlog, completos, com/sem conquistas, fixados...) e ordenação
+- **Biblioteca** com uma plataforma por vez (com as duas conectadas, toque no nome da plataforma, no topo, para trocar):
+  - três modos de exibição: lista com imagens, lista sem imagens e grade de duas colunas
+  - busca, filtros (backlog, completos, com/sem conquistas, fixados...) e ordenação
   - jogos fixados e a seção "jogados recentemente"
 - **Tela do jogo** com as abas Detalhes e Conquistas: cores de raridade, datas de desbloqueio, busca, filtros e ordenação, e a ficha da conquista com busca de guias (Google, ChatGPT).
 - **Amigos** com jogos em comum e o seu progresso ao lado do deles.
-- **Perfil** com as suas estatísticas e os ajustes.
-- **Atualização pelo app** (Android): Perfil → Verificar atualização baixa a última release e abre o instalador.
+- **Perfil** com as suas estatísticas, e **Configurações** para idioma, barras de progresso, links, contas e atualização.
+- **Atualização pelo app** (Android): Configurações → Verificar atualização baixa a última release e abre o instalador.
 - Cache local em SQLite: tudo abre na hora e funciona offline depois da primeira sincronização.
 - Tema escuro ("Arcade Night"), interface em português e inglês (com bandeiras no seletor de idioma).
 
@@ -252,6 +253,7 @@ Versão atual: **5.5.1**
 - Biblioteca sincronizada em poucas chamadas (a biblioteca inteira vem de um endpoint paginado). Filtro de console e opções para esconder hacks (escondidos por padrão) e subsets.
 - Medalhas de jogo **masterizado** e **zerado**.
 - As conquistas mostram pontos, RetroPoints e etiquetas de tipo (**Progressão**, **Vitória**, **Perdível**). O chip **Perdíveis** combina com o filtro de status (por exemplo, perdíveis bloqueadas). A ordenação padrão é a ordem do autor do set.
+- Aba **Quero jogar** com a sua lista do site: tempo de mastery, pontos por hora, RetroPoints e perdíveis de cada jogo, 11 ordenações, filtros e sorteio. Na primeira visita esses dados são buscados um jogo por vez, então listas longas levam alguns minutos.
 - **Comentários** de cada conquista, 10 por página.
 - Aba Detalhes com console, lançamento, gênero, publicadora, desenvolvedora, número de jogadores e links para a página do jogo, o fórum e o guia no RetroAchievements.
 - **Amigos:** seguindo e seguidores (com o selo "Mútuo") e os jogos de cada amigo com o progresso hardcore dos dois.

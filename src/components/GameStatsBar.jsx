@@ -1,28 +1,29 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { ProgressBar } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
-import { fetchGameStats, stopGameStats, useFetchMissingStats, useGameStats } from "@/src/platforms/ra/gameStats";
+import { fetchGameStats, stopGameStats, useGameStats } from "@/src/platforms/ra/gameStats";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 
 /**
- * Faixa dos tempos de mastery (e das outras estatísticas, que vêm juntas) na
- * tela "Quero jogar": quantos jogos já têm o dado salvo e o botão para atualizar todos. Os jogos sem dado são buscados
- * sozinhos ao entrar na tela. Durante a busca, mostra o andamento e o botão
- * de parar.
- * Props: gameIds (jogos da lista que têm conquistas).
+ * Faixa dos tempos de mastery (e das outras estatísticas, que vêm juntas) da
+ * tela "Quero jogar": quantos jogos já têm o dado salvo, o andamento da busca
+ * e o botão de atualizar todos / parar.
+ * Props: gameIds (jogos da lista que têm conquistas); onlyWhenNeeded: some
+ * quando está tudo salvo e nada está sendo buscado.
  */
-export default function GameStatsBar({ gameIds }) {
+export default function GameStatsBar({ gameIds, onlyWhenNeeded = false }) {
     const { t: tr } = useLanguage();
     const { stats, loaded, running, done, total, error } = useGameStats();
-    useFetchMissingStats(gameIds);
     const saved = useMemo(() => gameIds.filter(id => stats.has(id)).length, [gameIds, stats]);
 
     if (!loaded || gameIds.length === 0) return null;
 
     const complete = saved === gameIds.length;
+    if (onlyWhenNeeded && complete && !running && !error) return null;
     const n = (v) => v.toLocaleString();
     const status = running ? tr("masteryTimesProgress", { done: n(done), total: n(total) })
         : error ? tr(error === "key" ? "masteryTimesKeyError" : "masteryTimesStopped")
@@ -52,7 +53,7 @@ export default function GameStatsBar({ gameIds }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     box: {
         padding: 12,
         gap: 10,
@@ -76,4 +77,4 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     buttonText: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.gold },
-});
+}));

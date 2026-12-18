@@ -1,15 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { Button, Dialog, DialogIcon } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { checkForUpdate, downloadAndInstall, installedVersion, UPDATES_SUPPORTED } from "@/src/utils/appUpdater";
 import { showToast } from "@/src/utils/toast";
 
 /**
- * Linha "Verificar atualização" dos ajustes do Perfil (só no Android):
+ * Linha "Verificar atualização" das configurações (só no Android):
  * consulta a última release do GitHub; se houver versão nova, abre um diálogo
  * com as novidades e "Baixar e instalar" (com o progresso do download), que
  * termina no instalador do Android. Props: style (estilos da linha).
@@ -111,10 +112,10 @@ export default function AppUpdateRow({ style, labelStyle }) {
     );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
     version: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted },
     meta: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted, textAlign: "center" },
     notesBox: { maxHeight: 200, borderRadius: 12, backgroundColor: COLORS.bg },
     notes: { fontFamily: FONTS.body, fontSize: 13, lineHeight: 19, color: COLORS.textSoft },
     hint: { fontFamily: FONTS.body, fontSize: 12, lineHeight: 17, color: COLORS.textMuted, textAlign: "center" },
-});
+}));

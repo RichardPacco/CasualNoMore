@@ -71,12 +71,11 @@ export default function useLibrary() {
         syncing: isRa ? ra.syncing : steam.syncing,
         // progresso numérico só na Steam (o RA sincroniza em poucas chamadas)
         progress: isRa ? null : steam.progress,
-        refreshingRecent: isRa ? ra.syncing : steam.refreshingRecent,
+        refreshingRecent: isRa ? false : steam.refreshingRecent,
         error: isRa ? ra.error : false,
         turbo: steam.turbo,
         toggleTurbo: steam.toggleTurbo,
         reload: isRa ? ra.reload : steam.reload,
-        refreshRecent: isRa ? ra.refreshRecent : steam.refreshRecent,
         refreshGame,
         reloadGame,
         // RA: quantos jogos na lista "Quero jogar" (a tela própria lê a lista)

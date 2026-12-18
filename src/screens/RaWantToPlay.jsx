@@ -15,6 +15,7 @@ import RadioSheet from "@/src/components/RadioSheet";
 import ScrollTopButton, { SCROLL_TOP_OFFSET } from "@/src/components/ScrollTopButton";
 import { AppText, Button } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
+import useHoldFill from "@/src/components/ui/useHoldFill";
 import { AuthContext } from "@/src/context/AuthContext";
 import { useLibraryCount } from "@/src/context/LibraryCountContext";
 import { useSettings } from "@/src/context/SettingsContext";
@@ -24,7 +25,7 @@ import { useLanguage } from "@/src/i18n/LanguageContext";
 import { getPlatform, PLATFORM_ORDER } from "@/src/platforms";
 import { awardFor, raTitleFlags, toWantToPlayRows } from "@/src/platforms/ra/adapter";
 import { consoleIcon } from "@/src/platforms/ra/consoleIcons";
-import { useFetchMissingStats, useGameStatsMap } from "@/src/platforms/ra/gameStats";
+import { refreshGameStats, useFetchMissingStats, useGameStatsMap } from "@/src/platforms/ra/gameStats";
 import { shortConsole, splitRaTitle } from "@/src/platforms/ra/title";
 import { detailCells, sortMetric } from "@/src/platforms/ra/wantToPlayMetric";
 import { inTimeRange, isAnyTime, MASTERY_STOPS, sortEntries, SORTS, timeRangeLabel } from "@/src/platforms/ra/wantToPlaySort";
@@ -45,20 +46,25 @@ const sameData = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * Linha de um jogo da lista: ícone, nome, console e conquistas; à direita, o
  * dado da ordenação escolhida (sortMetric). Um "M" vermelho ao lado do nome
  * avisa que o jogo tem conquistas perdíveis (missable). A setinha abre todos
- * os dados do jogo.
+ * os dados do jogo. Segurar atualiza as estatísticas dele (`onHold`; jogo sem
+ * conquistas não tem estatísticas).
  */
-const WtpRow = memo(function WtpRow({ entry, sort, expanded, onOpen, onToggle }) {
+const WtpRow = memo(function WtpRow({ entry, sort, expanded, onOpen, onToggle, onHold }) {
     const { t: tr, language } = useLanguage();
     const metric = sortMetric(entry, sort, tr, language);
     const missable = entry.stats?.missable ?? 0;
     const icon = consoleIcon(entry.consoleId);
     const achievements = tr("wtpAchievements", { n: entry.achievements.toLocaleString() });
+    // o card enche na cor de destaque até disparar (como na biblioteca)
+    const hold = useHoldFill(entry.achievements > 0 ? () => onHold(entry) : null, { frame: styles.holdFrame });
     return (
         <View style={styles.item}>
             <View style={styles.row}>
                 <Pressable
                     onPress={() => onOpen(entry)}
+                    {...hold.handlers}
                     accessibilityRole="button"
+                    accessibilityHint={entry.achievements > 0 ? tr("gameStatsHoldHint") : undefined}
                     accessibilityLabel={[
                         entry.fullName,
                         entry.consoleName,
@@ -68,6 +74,7 @@ const WtpRow = memo(function WtpRow({ entry, sort, expanded, onOpen, onToggle })
                     ].filter(Boolean).join(", ")}
                     style={({ pressed }) => [styles.main, { opacity: pressed ? 0.75 : 1 }]}
                 >
+                    {hold.fill}
                     <Image source={{ uri: raMedia(entry.imageIcon) }} style={styles.icon} />
                     <View style={styles.body}>
                         <View style={styles.titleRow}>
@@ -337,9 +344,16 @@ export default function RaWantToPlay({ navigation }) {
         openGame(shown[Math.floor(Math.random() * shown.length)]);
     }, [shown, openGame]);
 
+    /** Segurar um card: atualiza as estatísticas só daquele jogo. */
+    const refreshStats = useCallback(async (entry) => {
+        showToast(tr("gameStatsRefreshing"), "info");
+        const ok = await refreshGameStats(entry.id);
+        showToast(tr(ok ? "gameStatsRefreshed" : "gameStatsRefreshFailed"), ok ? "success" : "error");
+    }, [tr]);
+
     const renderItem = useCallback(({ item }) => (
-        <WtpRow entry={item} sort={sort} expanded={item.key === expandedKey} onOpen={openGame} onToggle={toggleDetails} />
-    ), [openGame, sort, expandedKey, toggleDetails]);
+        <WtpRow entry={item} sort={sort} expanded={item.key === expandedKey} onOpen={openGame} onToggle={toggleDetails} onHold={refreshStats} />
+    ), [openGame, sort, expandedKey, toggleDetails, refreshStats]);
 
     const sortOptions = useMemo(
         () => Object.keys(SORTS).map(type => ({ value: type, label: tr(SORTS[type].label) })),
@@ -374,7 +388,6 @@ export default function RaWantToPlay({ navigation }) {
                     title={getPlatform("ra").label}
                     onTitlePress={nextPlatform ? () => navigation.navigate("GameList", { platform: nextPlatform }) : null}
                     nextTitle={nextPlatform ? getPlatform(nextPlatform).label : null}
-                    refresh={{ onPress: onRefresh, busy: refreshing, disabled: items === null, label: tr("refreshList") }}
                     onOpenFilters={() => setFilterVisible(true)}
                     filtersActive={activeFilters.length > 0}
                     tabs={[
@@ -481,6 +494,8 @@ export default function RaWantToPlay({ navigation }) {
 }
 
 const styles = themedStyles(() => ({
+    // camada do segurar: passa um pouco da borda esquerda, cantos arredondados
+    holdFrame: { left: -10, right: 0, top: 2, bottom: 2, borderRadius: 14 },
     screen: { flex: 1, backgroundColor: COLORS.bg },
     header: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
     count: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },

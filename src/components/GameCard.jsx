@@ -4,6 +4,7 @@ import { Image, Text, View } from "react-native";
 import AwardMedal from "@/src/components/AwardMedal";
 import Pressable from "@/src/components/ui/Pressable";
 import { ProgressBar } from "@/src/components/ui";
+import useHoldFill from "@/src/components/ui/useHoldFill";
 import { useSettings } from "@/src/context/SettingsContext";
 import { useImageCdnFallback } from "@/src/hooks/useImageCdnFallback";
 import { useLanguage } from "@/src/i18n/LanguageContext";
@@ -68,10 +69,15 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, variant = "c
 
     const medal = game.award ? <AwardMedal award={game.award} size={22} /> : null;
 
+    // segurar atualiza o jogo: o card enche na cor de destaque até disparar.
+    // Na linha a camada passa um pouco das bordas, com cantos arredondados
+    const hold = useHoldFill(onLongPress ? () => onLongPress(game) : null, {
+        frame: isGrid ? null : styles.holdFrame,
+    });
+
     const pressableProps = {
         onPress: open,
-        onLongPress: onLongPress ? () => onLongPress(game) : undefined,
-        delayLongPress: 400,
+        ...hold.handlers,
         accessibilityRole: "button",
         accessibilityLabel: game.name,
         accessibilityHint: tr("gameRefreshHint"),
@@ -84,6 +90,7 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, variant = "c
                 {...pressableProps}
                 style={({ pressed }) => [styles.tile, game.pinned && styles.pinned, { opacity: pressed ? 0.85 : 1 }]}
             >
+                {hold.fill}
                 <View>
                     <Image source={imageSource} onError={onError} style={[styles.cover, square && styles.coverSquare]} resizeMode="cover" />
                     {medal && <View style={styles.medalOverlay}>{medal}</View>}
@@ -116,6 +123,7 @@ function GameCardComponent({ game, navigation, onOpen, onLongPress, variant = "c
             ].filter(Boolean).join(", ")}
             style={({ pressed }) => [styles.item, compact && styles.itemCompact, { opacity: pressed ? 0.75 : 1 }]}
         >
+            {hold.fill}
             {!compact && (
                 <Image source={imageSource} onError={onError} style={square ? styles.squareImage : styles.capsule} resizeMode="cover" />
             )}
@@ -147,6 +155,8 @@ const styles = themedStyles(() => ({
     // --- linha ---
     item: { minHeight: 70, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: COLORS.borderSubtle },
     itemCompact: { minHeight: 54 },
+    // camada do segurar na linha: passa das bordas, com cantos arredondados
+    holdFrame: { left: -10, right: -10, top: 2, bottom: 2, borderRadius: 14 },
     // cápsula na proporção exata da imagem da Steam (capsule_231x87, ~2,66:1),
     // para aparecer inteira, sem cortar as laterais
     capsule: { width: 104, aspectRatio: 231 / 87, borderRadius: 8, backgroundColor: COLORS.surface2 },

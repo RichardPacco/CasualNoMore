@@ -80,8 +80,8 @@ export default function GameList({ navigation, route }) {
     const { settings, updateSettings } = useSettings();
     const {
         platforms, active, setActive,
-        games, loading, progress, syncing, refreshingRecent, error, turbo, toggleTurbo,
-        reload, refreshRecent, refreshGame, reloadGame, wantToPlayCount, reloadWantToPlay,
+        games, loading, progress, syncing, error, turbo, toggleTurbo,
+        reload, refreshGame, reloadGame, wantToPlayCount, reloadWantToPlay,
     } = useLibrary();
     // o que a biblioteca da plataforma ativa oferece (filtros, ordenações, turbo...)
     const libraryOptions = getPlatform(active).library;
@@ -312,7 +312,8 @@ export default function GameList({ navigation, route }) {
     }, [filteredGames]);
 
     /**
-     * Dispara o reload completo da lista ao puxar para atualizar (pull-to-refresh).
+     * Puxar para atualizar: biblioteca inteira (na Steam, depois os jogos
+     * recentes e fixados). A barra do topo fica correndo até tudo terminar.
      */
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
@@ -450,18 +451,10 @@ export default function GameList({ navigation, route }) {
 
     return (
         <View style={styles.screen}>
-            {/* Cabeçalho fixo: plataforma, atualizar recentes, filtros, abas, busca e ordenação */}
+            {/* Cabeçalho fixo: plataforma, filtros, abas, busca e ordenação (atualizar = puxar a lista) */}
             <View style={styles.header}>
                 <LibraryTopBar
                     {...topBarTitle}
-                    refresh={{
-                        onPress: () => refreshRecent(false),
-                        busy: refreshingRecent,
-                        // desativado durante a sincronização completa, que já
-                        // atualiza tudo (inclusive os recentes)
-                        disabled: syncing,
-                        label: tr("refreshRecentGames"),
-                    }}
                     onOpenFilters={() => setSheetVisible(true)}
                     filtersActive={activeFilters.length > 0}
                     tabs={active === "ra" ? [

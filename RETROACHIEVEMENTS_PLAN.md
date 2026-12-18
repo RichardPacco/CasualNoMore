@@ -616,6 +616,11 @@ Feito (v6.0.0):
 - ✅ Destaque branco (`ACCENTS.white`), numa bolinha ao lado da barra: branco nos fundos escuros; no claro vira quase preto e se chama "Preto" (`light` e `lightLabel` do preset). As miniaturas de fundo mostram o destaque como ele fica em cada fundo
 - ✅ Novo padrão: destaque branco com fundo Preto (splash em `#000000`); Preto e Claro abrem a lista de fundos
 - ✅ Jogo 100% na biblioteca: barra de progresso em degradê dourado com um reflexo de luz passando a cada ~3 s (`ProgressBar` com `shine`; sem o reflexo com "reduzir movimento")
+- ✅ Segurar um card: o fundo enche na cor de destaque até disparar (`useHoldFill`; cards de jogo, contas do login e "Quero jogar"), começando depois de 120 ms para não piscar ao rolar
+- ✅ Sem botão de atualizar no topo das listas: puxar atualiza a biblioteca (Steam: depois os jogos recentes e fixados; RA: tudo). Indicador do puxar virou uma barra fina que enche com o puxão, com "Atualizando..."
+- ✅ RetroAchievements: segurar um card atualiza só aquele jogo (GetGameInfoAndUserProgress)
+- ✅ "Quero jogar": "Estatísticas dos jogos" no lugar de "Tempos de mastery"; segurar um card atualiza as estatísticas dele (`refreshGameStats`); botão "Me surpreenda"
+- ✅ Abas sublinhadas (biblioteca do RA, jogos do amigo, amigos do RA) dividem a largura toda
 
 ## 6. Textos novos (i18n)
 

@@ -6,6 +6,7 @@ import RemoveAccountModal from "@/src/components/RemoveAccountModal";
 import StepCard from "@/src/components/StepCard";
 import { AppText, Button, TextField } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
+import useHoldFill from "@/src/components/ui/useHoldFill";
 import { loadApiKey, saveApiKey } from "@/src/config/apiKeyStore";
 import { AuthContext } from "@/src/context/AuthContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
@@ -336,12 +337,13 @@ function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPres
         .join("")
         .slice(0, 2)
         .toUpperCase();
+    // segurar pede para remover: o card enche na cor de destaque até disparar
+    const hold = useHoldFill(onLongPress, { frame: styles.holdFrame });
 
     return (
         <Pressable
             onPress={onPress}
-            onLongPress={onLongPress}
-            delayLongPress={400}
+            {...hold.handlers}
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={account.name}
@@ -351,6 +353,7 @@ function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPres
                 { borderColor: highlighted ? COLORS.accent : COLORS.borderSubtle, opacity: pressed ? 0.8 : 1 },
             ]}
         >
+            {hold.fill}
             <View style={styles.avatarWrap}>
                 {account.avatar && !avatarFailed ? (
                     <Image source={{ uri: account.avatar }} onError={() => setAvatarFailed(true)} style={styles.accountAvatar} />
@@ -371,6 +374,7 @@ function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPres
 }
 
 const styles = themedStyles(() => ({
+    holdFrame: { borderRadius: 20 },
     heading: { marginTop: 8, marginBottom: 14, gap: 8 },
     accountsGrid: { flexDirection: "row", gap: 12 },
     accountTile: {

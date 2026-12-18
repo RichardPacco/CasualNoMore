@@ -1,17 +1,24 @@
 import { useLanguage } from "@/src/i18n/LanguageContext";
-import { COLORS } from "@/src/theme/colors";
+import { COLORS, FONTS } from "@/src/theme/colors";
+import { themedStyles } from "@/src/theme/theme";
 import { cloneElement, useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, } from "react-native-reanimated";
+import Animated, {
+    Easing, cancelAnimation, interpolate, runOnJS, useAnimatedStyle, useSharedValue,
+    withRepeat, withSpring, withTiming,
+} from "react-native-reanimated";
 
 const MAX_PULL = 130;
 const TRIGGER_PULL = 60;
-const HOLD_PULL = 76;
+// quanto a lista fica abaixada atualizando: só o espaço da barra e do "Atualizando..."
+const HOLD_PULL = 40;
 
 /**
  * Wrapper de pull-to-refresh com gesto customizado: arrasta a lista para baixo,
- * revelando uma área onde o spinner aparece em frente (por cima) da lista.
+ * revelando no topo uma barra fina na cor de destaque que enche conforme o
+ * puxão (cheia = solte para atualizar). Atualizando, um trecho corre de um
+ * lado ao outro da barra, com "Atualizando..." embaixo.
  * Props: refreshing, onRefresh, children, style, enabled.
  */
 export default function PullToRefresh({ refreshing, onRefresh, children, style, enabled = true }) {
@@ -75,7 +82,7 @@ export default function PullToRefresh({ refreshing, onRefresh, children, style, 
                         spinnerStyle,
                         {
                             position: "absolute",
-                            top: 8,
+                            top: 0,
                             left: 0,
                             right: 0,
                             alignItems: "center",
@@ -83,10 +90,8 @@ export default function PullToRefresh({ refreshing, onRefresh, children, style, 
                         },
                     ]}
                 >
-                    <ActivityIndicator size="large" color={COLORS.accent} />
-                    <Text style={{ color: COLORS.accent, marginTop: 6, fontWeight: "600" }}>
-                        {t("pullToRefreshUpdating")}
-                    </Text>
+                    <PullBar translateY={translateY} refreshing={refreshing} />
+                    {refreshing && <Text style={styles.label}>{t("pullToRefreshUpdating")}</Text>}
                 </Animated.View>
                 <Animated.View style={[{ flex: 1 }, listStyle]}>
                     {cloneElement(children, {
@@ -101,3 +106,44 @@ export default function PullToRefresh({ refreshing, onRefresh, children, style, 
         </GestureDetector>
     );
 }
+
+/** Barra do topo: enche com o puxão; atualizando, um trecho corre por ela. */
+function PullBar({ translateY, refreshing }) {
+    const [width, setWidth] = useState(0);
+    const run = useSharedValue(0);
+
+    useEffect(() => {
+        if (refreshing) run.value = withRepeat(withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.quad) }), -1);
+        else {
+            cancelAnimation(run);
+            run.value = 0;
+        }
+    }, [refreshing, run]);
+
+    const fill = useAnimatedStyle(() => ({
+        opacity: refreshing ? 0 : 1,
+        transform: [{ scaleX: Math.min(translateY.value / TRIGGER_PULL, 1) }],
+    }));
+    const segment = useAnimatedStyle(() => ({
+        opacity: refreshing ? 1 : 0,
+        transform: [{ translateX: interpolate(run.value, [0, 1], [-width * SEGMENT, width]) }],
+    }));
+
+    return (
+        <View style={styles.track} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+            <Animated.View style={[styles.fill, fill]} />
+            <Animated.View style={[styles.segment, segment]} />
+        </View>
+    );
+}
+
+// tamanho do trecho que corre, em fração da barra
+const SEGMENT = 0.35;
+const absoluteFill = { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 };
+
+const styles = themedStyles(() => ({
+    track: { alignSelf: "stretch", marginHorizontal: 20, height: 3, borderRadius: 2, backgroundColor: COLORS.border, overflow: "hidden" },
+    fill: { ...absoluteFill, backgroundColor: COLORS.accent, transformOrigin: "left" },
+    segment: { position: "absolute", top: 0, bottom: 0, width: `${SEGMENT * 100}%`, borderRadius: 2, backgroundColor: COLORS.accent },
+    label: { marginTop: 8, fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.accent },
+}));

@@ -249,3 +249,33 @@ test("tela que continua montada: preparada em segundo plano não busca; cada vis
     await env.untilIdle();
     assert.equal(env.db.size, 45);
 });
+
+test("segurar um card: atualiza só aquele jogo, mesmo já salvo; falha não apaga o salvo", async () => {
+    let fail = false;
+    const env = setup({
+        saved: savedGames(3),
+        api: async (id) => { if (fail) throw new Error("rede"); return { players: id * 10 }; },
+    });
+    env.enter([1, 2, 3]);
+    await env.assertQuiet();
+    assert.equal(await env.refreshGameStats(2), true);
+    assert.deepEqual(env.calls, [2]);
+    assert.equal(env.db.get(2).players, 20);
+    assert.equal(env.state.stats.get(2).players, 20);
+    fail = true;
+    assert.equal(await env.refreshGameStats(3), false);
+    assert.deepEqual(env.state.stats.get(3), { syncedAt: 1 });
+});
+
+test("segurar um card durante a busca de todos: o valor novo não volta ao antigo", async () => {
+    const env = setup({
+        saved: savedGames(3),
+        api: async (id) => { if (id === 2) await sleep(80); return { players: id * 100 }; },
+    });
+    const all = env.fetchGameStats([1, 2]);
+    await env.untilCalls(2);
+    assert.equal(await env.refreshGameStats(3), true);
+    await all;
+    assert.equal(env.state.stats.get(3).players, 300);
+    assert.equal(env.state.stats.get(2).players, 200);
+});

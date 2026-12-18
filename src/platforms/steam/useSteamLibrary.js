@@ -200,10 +200,10 @@ export default function useSteamLibrary(steamId) {
 
     /**
      * Atualiza por completo os jogos jogados nas últimas 2 semanas
-     * (playtime_2weeks > 0) e todos os jogos fixados.
-     * `silent` sem toasts (disparo automático ao abrir a lista).
+     * (playtime_2weeks > 0) e todos os jogos fixados. Roda depois da carga
+     * completa (ao abrir a lista e ao puxar para atualizar), sem avisos.
      */
-    const refreshRecent = useCallback(async (silent = false) => {
+    const refreshRecent = useCallback(async () => {
         if (!steamId) return;
         // Nunca roda junto com a carga completa (as duas gravariam os mesmos
         // jogos e a última a terminar venceria) nem duas vezes ao mesmo tempo.
@@ -216,7 +216,6 @@ export default function useSteamLibrary(steamId) {
         const gen = loadGenRef.current;
         const isStale = () => loadGenRef.current !== gen;
 
-        if (!silent) showToast(tr("gameRecentRefresh"), "info");
         try {
             const owned = await getOwnedGames(steamId);
             if (isStale()) return;
@@ -228,10 +227,7 @@ export default function useSteamLibrary(steamId) {
             const toRefresh = owned.games.filter(g =>
                 (g.playtime_2weeks || 0) > 0 || pinnedIds.has(g.appid)
             );
-            if (toRefresh.length === 0) {
-                if (!silent) showToast(tr("noRecentGames"), "info");
-                return;
-            }
+            if (toRefresh.length === 0) return;
 
             // Rebusca as URLs das imagens desses jogos (o hash muda se a arte mudar)
             const assets = await getStoreAssets(toRefresh.map(g => g.appid));
@@ -243,16 +239,13 @@ export default function useSteamLibrary(steamId) {
                 const existing = gamesRef.current.find(g => g.appid === baseGame.appid);
                 await forceRefreshGame(baseGame, existing, pinnedIds, isStale);
             }
-
-            if (!silent && !isStale()) showToast(tr("gameRecentRefreshed"), "success");
         } catch (err) {
             console.error("[SteamLibrary] refreshRecent failed", err);
-            if (!silent && !isStale()) showToast(tr("gameRefreshFailed"), "error");
         } finally {
             refreshingRecentRef.current = false;
             setRefreshingRecent(false);
         }
-    }, [steamId, forceRefreshGame, tr]);
+    }, [steamId, forceRefreshGame]);
 
     // Ref para disparar o refresh de recentes ao abrir a lista sem colocar
     // refreshRecent nas dependências do useEffect de carga.
@@ -425,7 +418,7 @@ export default function useSteamLibrary(steamId) {
         // não buscarem e gravarem os mesmos jogos em paralelo. Se a carga foi
         // substituída (troca de idioma, unmount), o refresh não roda.
         reload().then(completed => {
-            if (completed) refreshRecentRef.current?.(true);
+            if (completed) refreshRecentRef.current?.();
         });
         return () => {
             // Cancela a carga e o refresh de recentes em andamento (troca de
@@ -436,6 +429,16 @@ export default function useSteamLibrary(steamId) {
         };
     }, [steamId, reload, language]);
 
+    /**
+     * Puxar para atualizar: a mesma coisa de abrir a lista — biblioteca
+     * inteira e, quando ela termina, os jogos recentes e fixados.
+     */
+    const syncAll = useCallback(async () => {
+        const completed = await reload();
+        if (completed) await refreshRecentRef.current?.();
+        return completed;
+    }, [reload]);
+
     return {
         rows: games,
         loading,
@@ -444,8 +447,7 @@ export default function useSteamLibrary(steamId) {
         refreshingRecent,
         turbo,
         toggleTurbo,
-        reload,
-        refreshRecent,
+        reload: syncAll,
         refreshGame,
         reloadGame,
     };

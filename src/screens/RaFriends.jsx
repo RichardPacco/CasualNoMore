@@ -153,6 +153,7 @@ export default function RaFriends({ navigation }) {
         <View style={styles.screen}>
             <View style={styles.header}>
                 <UnderlineTabs
+                    stretch
                     tabs={[
                         { key: "following", label: tr("following"), count: counts.following },
                         { key: "followers", label: tr("followers"), count: counts.followers },

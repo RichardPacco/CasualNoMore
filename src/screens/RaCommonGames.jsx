@@ -199,6 +199,7 @@ export default function RaCommonGames({ route, navigation }) {
                     profileLabel={tr("viewOnRa")}
                 />
                 <UnderlineTabs
+                    stretch
                     tabs={[
                         { key: "common", label: tr("friendTabCommon"), count: common.length },
                         { key: "all", label: tr("friendTabAll"), count: visible.length },

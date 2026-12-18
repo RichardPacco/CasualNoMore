@@ -159,6 +159,7 @@ export default function CommonGames({ route, navigation }) {
                     profileLabel={tr("viewSteamProfile")}
                 />
                 <UnderlineTabs
+                    stretch
                     tabs={[
                         { key: "common", label: tr("friendTabCommon"), count: commonGames.length },
                         { key: "all", label: tr("friendTabAll"), count: gameCount },

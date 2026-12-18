@@ -1,10 +1,10 @@
-import { getUserCompletionProgress, getUserRecentlyPlayedGames, getUserWantToPlayList } from "@/src/api/retroachievements";
+import { getGameInfoAndUserProgress, getUserCompletionProgress, getUserRecentlyPlayedGames, getUserWantToPlayList } from "@/src/api/retroachievements";
 import {
     countWantToPlay, deleteRaGamesNotPresent, getAllRaGames, getRaGame,
-    saveRaProgressBatch, saveRaRecentlyPlayed, saveWantToPlay,
+    saveRaGameInfo, saveRaProgressBatch, saveRaRecentlyPlayed, saveWantToPlay,
 } from "@/src/database/raDb";
 import { useLanguage } from "@/src/i18n/LanguageContext";
-import { toWantToPlayRows } from "./adapter";
+import { toAchievements, toDetails, toWantToPlayRows } from "./adapter";
 import { showToast } from "@/src/utils/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -17,7 +17,9 @@ const NON_GAME_CONSOLES = new Set([100, 101]);
  * jogo) vem em 1 a 3 chamadas (GetUserCompletionProgress, 500 jogos por
  * página), então não há fila por jogo nem turbo. Depois busca os 50 jogos
  * jogados mais recentemente para saber quando cada um foi jogado.
- * As conquistas de cada jogo são buscadas só ao abrir o jogo (etapa 3).
+ * As conquistas de cada jogo são buscadas ao abrir o jogo (etapa 3).
+ *
+ * Puxar para atualizar = biblioteca inteira; segurar um card = só aquele jogo.
  *
  * `account` null = RA não conectado: lista vazia, nada é buscado.
  */
@@ -133,14 +135,31 @@ export default function useRaLibrary(account) {
     }, [ulid]);
 
     /**
-     * Toque longo no card / botão de atualizar: no RA sincronizar a biblioteca
-     * inteira custa poucas chamadas, então atualiza tudo.
+     * Toque longo no card: atualiza só aquele jogo (a mesma busca da tela do
+     * jogo: conquistas, detalhes e progresso) e troca a linha na lista.
      */
-    const refreshGame = useCallback(async () => {
+    const refreshGame = useCallback(async (gameId) => {
+        if (!ulid || !gameId) return;
+        // troca de conta (ou nova sincronização) no meio: o resultado não vale mais
+        const gen = genRef.current;
         showToast(tr("gameRefreshing"), "info");
-        const ok = await reload({ silent: false });
-        if (ok) showToast(tr("gameRefreshed"), "success");
-    }, [reload, tr]);
+        try {
+            const info = await getGameInfoAndUserProgress(ulid, gameId);
+            if (genRef.current !== gen) return;
+            const row = await saveRaGameInfo(ulid, gameId, {
+                achievements: toAchievements(info),
+                details: toDetails(info),
+                info,
+            });
+            if (genRef.current !== gen) return;
+            if (!row) throw new Error("jogo fora da biblioteca");
+            setRows(prev => prev.map(g => g.gameId === gameId ? row : g));
+            showToast(tr("gameRefreshed"), "success");
+        } catch (err) {
+            console.warn("[RaLibrary] atualizar jogo falhou", gameId, err?.message);
+            if (genRef.current === gen) showToast(tr("gameRefreshFailed"), "error");
+        }
+    }, [ulid, tr]);
 
     useEffect(() => {
         if (!ulid) {
@@ -167,7 +186,6 @@ export default function useRaLibrary(account) {
         syncing,
         error,
         reload: manualReload,
-        refreshRecent: refreshGame,
         refreshGame,
         reloadGame,
         reloadWantToPlay,

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import Animated, { FadeInDown, FadeOutUp, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import UnderlineTabs from "@/src/components/UnderlineTabs";
 import Pressable from "@/src/components/ui/Pressable";
@@ -11,16 +11,14 @@ import { themedStyles } from "@/src/theme/theme";
 /**
  * Topo das listas de jogos (biblioteca e "Quero jogar"): a plataforma como
  * título. Com mais de uma conectada, tocar nele troca na hora: o botão de
- * setas gira e o nome novo sobe no lugar do antigo, como num placar. atualizar,
+ * setas gira e o nome novo sobe no lugar do antigo, como num placar. Depois,
  * filtros e, no RA, as abas "Meus jogos" | "Quero jogar". As abas são duas
  * telas (LibraryTabs) com este mesmo topo.
  * Props: title, onTitlePress (null = não troca), nextTitle (para onde o
- * toque troca, para o leitor de tela), refresh { onPress, busy,
- * disabled, label }, onOpenFilters e filtersActive (ponto dourado),
- * tabs [{ key, label, count }], tab, onTab. Sem `onOpenFilters`/`refresh`/
- * `tabs`, a parte correspondente não aparece.
+ * toque troca, para o leitor de tela), onOpenFilters e filtersActive (ponto dourado),
+ * tabs [{ key, label, count }], tab, onTab. Sem `onOpenFilters`/`tabs`, a parte correspondente não aparece.
  */
-export default function LibraryTopBar({ title, onTitlePress, nextTitle, refresh, onOpenFilters, filtersActive, tabs, tab, onTab }) {
+export default function LibraryTopBar({ title, onTitlePress, nextTitle, onOpenFilters, filtersActive, tabs, tab, onTab }) {
     const { t: tr } = useLanguage();
 
     // Só anima depois da primeira tela: abrir o app não deve rolar o nome
@@ -68,20 +66,6 @@ export default function LibraryTopBar({ title, onTitlePress, nextTitle, refresh,
                         </Animated.Text>
                     </View>
                 </Pressable>
-                {refresh && (
-                    <Pressable
-                        onPress={refresh.onPress}
-                        disabled={refresh.busy || refresh.disabled}
-                        accessibilityRole="button"
-                        accessibilityLabel={refresh.label}
-                        accessibilityState={{ disabled: !!(refresh.busy || refresh.disabled), busy: !!refresh.busy }}
-                        style={({ pressed }) => [styles.iconButton, { opacity: !refresh.busy && refresh.disabled ? 0.5 : pressed ? 0.8 : 1 }]}
-                    >
-                        {refresh.busy
-                            ? <ActivityIndicator size="small" color={COLORS.accent} />
-                            : <Ionicons name="refresh" size={20} color={COLORS.accent} />}
-                    </Pressable>
-                )}
                 {onOpenFilters && (
                     <Pressable
                         onPress={onOpenFilters}
@@ -97,6 +81,7 @@ export default function LibraryTopBar({ title, onTitlePress, nextTitle, refresh,
 
             {tabs && (
                 <UnderlineTabs
+                    stretch
                     tabs={tabs.map(t => ({ ...t, accessibilityLabel: `${t.label}, ${tr("raGamesCount", { count: t.count })}` }))}
                     value={tab}
                     onChange={onTab}

@@ -99,10 +99,15 @@ export default function CommonGames({ route, navigation }) {
     // jogos que você também tem (estão na sua biblioteca)
     const ownedIds = useMemo(() => new Set(commonGames.map(g => g.appid)), [commonGames]);
 
-    /** Seu jogo abre a tela do jogo; um que você não tem, a página na loja da Steam. */
+    /**
+     * Abre a tela do jogo. Um jogo que você não tem abre só com os dados gerais
+     * (conquistas bloqueadas com a raridade, detalhes da loja); o nome vai pela rota.
+     */
     const openGame = useCallback((item) => {
-        if (ownedIds.has(item.appid)) navigation.navigate("GameScreen", { platform: "steam", id: item.appid });
-        else openLink(`https://store.steampowered.com/app/${item.appid}`);
+        const owned = ownedIds.has(item.appid);
+        navigation.navigate("GameScreen", owned
+            ? { platform: "steam", id: item.appid }
+            : { platform: "steam", id: item.appid, notInLibrary: true, name: item.name });
     }, [ownedIds, navigation]);
 
     const friendName = friend?.profile?.personaname || tr("friendFallback");

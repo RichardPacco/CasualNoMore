@@ -188,6 +188,8 @@ export default function AchievementsTab({ game, data = null }) {
     const steamData = useAchievements(isRa ? null : game);
     const { mergedCheevos, loading, refresh, unlocked, total, percent } = data ?? steamData;
     const { t: tr } = useLanguage();
+    // jogo da Steam que você não tem (lista de um amigo): sem o seu progresso
+    const notOwned = !isRa && !!game?.notOwned;
 
     // ---------- state ----------
     const [filter, setFilter] = useState("all");
@@ -218,7 +220,7 @@ export default function AchievementsTab({ game, data = null }) {
             if (isRa) {
                 // useRaGame já grava no banco
                 if (!merged) showToast(tr("gameRefreshFailed"), "error");
-            } else if (merged && steamId) {
+            } else if (merged && steamId && !game.notOwned) {
                 // Atualiza só as conquistas: a cópia do jogo recebida pela rota pode
                 // estar desatualizada (ex.: pinned mudou) e não deve sobrescrever o resto.
                 await updateGameAchievements(steamId, game.appid, merged);
@@ -229,7 +231,7 @@ export default function AchievementsTab({ game, data = null }) {
         } finally {
             setRefreshing(false);
         }
-    }, [refresh, isRa, steamId, game?.appid, tr]);
+    }, [refresh, isRa, steamId, game?.appid, game?.notOwned, tr]);
 
     // RA: chip "Perdíveis" só se o set tiver conquistas perdíveis
     const hasMissable = isRa && mergedCheevos.some(a => a.type === "missable");
@@ -243,8 +245,11 @@ export default function AchievementsTab({ game, data = null }) {
     ], [tr]);
 
     const sortOptions = useMemo(
-        () => (isRa ? RA_SORTS : STEAM_SORTS).map(type => ({ label: tr(SORT_TYPES[type].label), value: type })),
-        [tr, isRa]
+        () => (isRa ? RA_SORTS : STEAM_SORTS)
+            // jogo que você não tem: nada desbloqueado, ordenar por data não faz sentido
+            .filter(type => !(notOwned && type === "unlock"))
+            .map(type => ({ label: tr(SORT_TYPES[type].label), value: type })),
+        [tr, isRa, notOwned]
     );
     // Direção: crescente ou decrescente (vale para qualquer tipo)
     const dirOptions = useMemo(() => [
@@ -330,7 +335,13 @@ export default function AchievementsTab({ game, data = null }) {
     return (
         <View style={styles.screen}>
             <View style={styles.header}>
-                {/* Progresso */}
+                {/* Progresso (jogo que você não tem: só o total) */}
+                {notOwned ? (
+                    <View style={styles.progressCount}>
+                        <Text style={styles.progressBig}>{total}</Text>
+                        <AppText variant="muted" style={{ fontSize: 14 }}>{tr("achInGame")}</AppText>
+                    </View>
+                ) : (
                 <View style={styles.progress}>
                     <View style={styles.progressTop}>
                         <View style={styles.progressCount}>
@@ -348,6 +359,7 @@ export default function AchievementsTab({ game, data = null }) {
                     </View>
                     <ProgressBar value={percent} height={6} />
                 </View>
+                )}
 
                 {/* Busca, ordenação (com o atualizar) e filtros, como na biblioteca */}
                 <GameSearchField value={searchQuery} onChange={setSearchQuery} placeholder={tr("achSearchPlaceholder")} />
@@ -373,7 +385,9 @@ export default function AchievementsTab({ game, data = null }) {
                         </Pressable>
                     </SortLine>
 
-                    {/* Filtros em texto: o escolhido na cor de destaque */}
+                    {/* Filtros em texto: o escolhido na cor de destaque (sem eles
+                        num jogo que você não tem: estão todas bloqueadas) */}
+                    {!notOwned && (
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
@@ -402,6 +416,7 @@ export default function AchievementsTab({ game, data = null }) {
                             </View>
                         ))}
                     </ScrollView>
+                    )}
                 </View>
             </View>
 

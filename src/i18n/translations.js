@@ -215,6 +215,7 @@ export const translations = {
     achFilterAll: { pt: "Todas", en: "All" },
     achLocked: { pt: "Bloqueada", en: "Locked" },
     achProgressOf: { pt: "de {total} desbloqueadas", en: "of {total} unlocked" },
+    achInGame: { pt: "conquistas no jogo", en: "achievements in this game" },
     refreshAchievements: { pt: "Atualizar conquistas", en: "Refresh achievements" },
     achRarityA11y: { pt: "{percent} dos jogadores", en: "{percent} of players" },
     findGuide: { pt: "Procurar um guia", en: "Find a guide" },
@@ -240,6 +241,7 @@ export const translations = {
     gameRefreshing: { pt: "Atualizando jogo...", en: "Updating game..." },
     gameRefreshed: { pt: "Jogo atualizado!", en: "Game updated!" },
     gameRefreshFailed: { pt: "Falha ao atualizar o jogo.", en: "Failed to update the game." },
+    gameNotOwned: { pt: "Fora da sua biblioteca", en: "Not in your library" },
     gameNotFound: { pt: "Jogo não encontrado no cache. Volte e puxe a lista para atualizar.", en: "Game not found in the cache. Go back and pull the list to refresh." },
     gameRefreshHint: { pt: "Segure para atualizar", en: "Press and hold to refresh" },
 

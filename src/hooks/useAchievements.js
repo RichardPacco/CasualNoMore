@@ -9,6 +9,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 /**
  * Hook que carrega e mescla as conquistas de um jogo (cache, schema e API),
  * retornando `mergedCheevos`, `loading` e o progresso (desbloqueadas/total/%).
+ * Jogo que você não tem (`game.notOwned`): todas bloqueadas, com a raridade.
  */
 export default function useAchievements(game) {
     const { steamId } = useContext(AuthContext);
@@ -16,6 +17,7 @@ export default function useAchievements(game) {
 
     const appid = game?.appid;
     const gameName = game?.name;
+    const owned = !game?.notOwned;
     const gameSchema = useMemo(() => parseJson(game?.schema), [game?.schema]);
     const cachedAchievements = useMemo(() => parseJson(game?.achievements), [game?.achievements]);
     const stale = cachedAchievements && game?.lang !== getLanguageStore();
@@ -34,7 +36,7 @@ export default function useAchievements(game) {
             if (!schema) {
                 schema = await GetSchemaForGame(appid, steamId).catch(() => null);
             }
-            const merged = await fetchAndMergeAchievements(appid, steamId, schema || []);
+            const merged = await fetchAndMergeAchievements(appid, steamId, schema || [], { owned });
             if (loadGenRef.current !== gen) return merged;
             setMergedCheevos(merged);
             return merged;
@@ -42,7 +44,7 @@ export default function useAchievements(game) {
             console.error("Error refreshing achievements for", gameName, err);
             return null;
         }
-    }, [appid, gameName, gameSchema, steamId]);
+    }, [appid, gameName, gameSchema, steamId, owned]);
 
     useEffect(() => {
         if (!appid) return;
@@ -66,7 +68,7 @@ export default function useAchievements(game) {
                 if (stale || !schema) {
                     schema = await GetSchemaForGame(appid, steamId).catch(() => null);
                 }
-                const merged = await fetchAndMergeAchievements(appid, steamId, schema || []);
+                const merged = await fetchAndMergeAchievements(appid, steamId, schema || [], { owned });
                 if (!cancelled) setMergedCheevos(merged);
             } catch (err) {
                 console.error("Error fetching achievements for", gameName, err);
@@ -79,7 +81,7 @@ export default function useAchievements(game) {
         return () => {
             cancelled = true;
         };
-    }, [appid, gameName, gameSchema, cachedAchievements, steamId, stale, language]);
+    }, [appid, gameName, gameSchema, cachedAchievements, steamId, stale, language, owned]);
 
     const { unlocked, total, percent } = computeProgress(mergedCheevos);
 

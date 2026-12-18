@@ -39,7 +39,7 @@ const placeholderImage = require("../../assets/images/placeholder_gamelist.jpg")
  * abas; a capa é a tela de título, com o ícone do jogo ao lado do nome.
  */
 export default function GameScreen({ route, navigation }) {
-    const { platform: platformId = "steam", id, notInLibrary = false } = route.params;
+    const { platform: platformId = "steam", id, notInLibrary = false, name: routeName } = route.params;
     const { accounts } = useContext(AuthContext);
     const isSteam = platformId === "steam";
     const platform = getPlatform(platformId);
@@ -60,11 +60,14 @@ export default function GameScreen({ route, navigation }) {
             setLoadingGame(true);
             const row = connected ? await platform.getGame(accounts, id) : null;
             if (cancelled) return;
-            setGame(row);
+            // Steam, jogo que você não tem (aberto pela lista de um amigo): não há
+            // linha no banco, a tela monta o jogo só em memória e nada é salvo
+            const notOwned = !row && isSteam && notInLibrary && connected;
+            setGame(notOwned ? { appid: id, name: routeName ?? "", notOwned: true } : row);
             setLoadingGame(false);
         })();
         return () => { cancelled = true; };
-    }, [connected, platform, accounts, id]);
+    }, [connected, platform, accounts, id, isSteam, notInLibrary, routeName]);
 
     // RA: conquistas, detalhes e a linha atualizada (com as imagens grandes)
     const raGame = useRaGame(!isSteam ? game : null, accounts.ra);
@@ -117,9 +120,10 @@ export default function GameScreen({ route, navigation }) {
     // Linha abaixo do nome: tempo de jogo (Steam) ou console (RA) + conquistas
     const { unlocked, total } = isSteam ? getGameCounts(game) : platform.toLibraryGame(shown);
     const firstMeta = isSteam
-        ? (game.playtimeHidden || !(game.playtime_forever > 0)
-            ? playtimeLine(game, tr)
-            : tr("playtimePlayed", { time: formatDuration(game.playtime_forever) }))
+        ? (game.notOwned ? tr("gameNotOwned")
+            : (game.playtimeHidden || !(game.playtime_forever > 0))
+                ? playtimeLine(game, tr)
+                : tr("playtimePlayed", { time: formatDuration(game.playtime_forever) }))
         : shown.consoleName;
     const name = isSteam ? game.name : shown.title;
     // as abas usam `name` (busca de guias, HowLongToBeat)
@@ -155,9 +159,10 @@ export default function GameScreen({ route, navigation }) {
                             {name}
                         </AppText>
                     )}
-                    {/* sem alfinete para jogo fora da biblioteca (aberto pela lista "Quero
-                        jogar" sem nunca ter sido jogado): a linha dele é temporária */}
-                    {notInLibrary ? <View style={styles.roundButtonSpacer} /> : (
+                    {/* sem alfinete para jogo fora da biblioteca ("Quero jogar" ou lista
+                        de um amigo): a linha dele é temporária ou nem existe. Na Steam
+                        vale o que está no banco: se o jogo já é seu, o alfinete aparece */}
+                    {notInLibrary && (!isSteam || game.notOwned) ? <View style={styles.roundButtonSpacer} /> : (
                     <Pressable
                         onPress={togglePin}
                         accessibilityRole="button"

@@ -584,7 +584,7 @@ Passos:
 6. Testes (`tests/theme.test.js`): paleta de cada esquema, `withAlpha`, troca refaz os estilos registrados, esquema inválido salvo cai no padrão, leitura do kv-store falhando não quebra. No emulador: trocar cada cor e fundo, conferir Biblioteca, jogo, conquistas, amigos, perfil, login, painéis e tab bar; reabrir o app e ver a cor salva.
 
 Ampliação (depois do primeiro corte):
-- **Roda de cores** (`src/components/ColorWheel.jsx`, com `react-native-svg`): anel de 72 fatias já nas cores que o app vai usar; tocar ou arrastar escolhe o tom, que só se aplica ao soltar (durante o arraste só o centro e o marcador mudam, e a rolagem da tela fica travada). (Depois os atalhos das 4 cores prontas saíram: só a roda.) O esquema guarda `accent` como chave de `ACCENTS` **ou** número do tom (0–359); `hueColors(tom)` gera destaque (HSL 90%/66%) e tom forte (80%/50%).
+- **Roda de cores** (depois trocada pela barra de cores, `src/components/ColorBar.jsx`; antes `ColorWheel.jsx`, com `react-native-svg`): anel de 72 fatias já nas cores que o app vai usar; tocar ou arrastar escolhe o tom, que só se aplica ao soltar (durante o arraste só o centro e o marcador mudam, e a rolagem da tela fica travada). (Depois os atalhos das 4 cores prontas saíram: só a roda.) O esquema guarda `accent` como chave de `ACCENTS` **ou** número do tom (0–359); `hueColors(tom)` gera destaque (HSL 90%/66%) e tom forte (80%/50%).
 - **7 fundos**: Noite, Preto, Grafite, Marinho, Ameixa, Floresta, Café, mostrados como miniaturas (fundo, um cartão e a cor de destaque atual).
 - ✅ **Fundo Claro**: textos, raridades, dourado, verde e vermelho mais escuros (sobrescritos em `bg.colors`); o destaque escurece (`hueColors(tom, true)`) e as 4 cores prontas viram o tom equivalente. Barra de status e ícones da barra de navegação seguem o fundo. Cores lidas na hora de usar (raridade, medalha, RA no Perfil) para não ficarem presas ao tema anterior
 
@@ -612,6 +612,9 @@ Feito (v6.0.0):
 - ✅ Ordenação nas listas de amigos (`src/utils/friendSort.js`): Steam por jogos em comum (padrão), online primeiro, mais jogos e nome; RA por pontos (padrão), pontos softcore e nome
 - ✅ Tocar num jogo da lista de um amigo abre a tela do jogo (`GameScreen` e comentários entram no stack de Amigos). RA: jogo nunca jogado ganha a linha temporária (`ensureRaGameRow`). Steam: jogo que você não tem abre a tela do jogo só com dados gerais (detalhes da loja, conquistas bloqueadas com a raridade, sem alfinete), sem gravar nada no banco
 - ✅ Listas de jogos: coluna da direita (medalha/% e contagem) com largura mínima fixa, para as barras de progresso terminarem todas no mesmo ponto (cabe até "9999/9999")
+- ✅ Roda de cores trocada por uma barra de cores (`src/components/ColorBar.jsx`) na largura toda, com o mesmo comportamento (aplica ao soltar, trava a rolagem durante o arraste)
+- ✅ Destaque branco (`ACCENTS.white`), numa bolinha ao lado da barra: branco nos fundos escuros; no claro vira quase preto e se chama "Preto" (`light` e `lightLabel` do preset). As miniaturas de fundo mostram o destaque como ele fica em cada fundo
+- ✅ Novo padrão: destaque branco com fundo Preto (splash em `#000000`); Preto e Claro abrem a lista de fundos
 
 ## 6. Textos novos (i18n)
 

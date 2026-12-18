@@ -4,7 +4,7 @@ import { useCallback, useContext, useState } from "react";
 import { ScrollView, Switch, Text, View } from "react-native";
 import AboutModal from "@/src/components/AboutModal";
 import AppUpdateRow from "@/src/components/AppUpdateRow";
-import ColorWheel from "@/src/components/ColorWheel";
+import ColorBar from "@/src/components/ColorBar";
 import LanguageSelector from "@/src/components/LanguageSelector";
 import ScreenTitle from "@/src/components/ScreenTitle";
 import { AppText } from "@/src/components/ui";
@@ -13,7 +13,7 @@ import { AuthContext } from "@/src/context/AuthContext";
 import { useSettings } from "@/src/context/SettingsContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
-import { ACCENTS, BACKGROUNDS, DEFAULT_SCHEME, hueOf, themedStyles, useAppScheme } from "@/src/theme/theme";
+import { ACCENTS, accentColors, BACKGROUNDS, DEFAULT_SCHEME, hueOf, isLightScheme, themedStyles, useAppScheme } from "@/src/theme/theme";
 
 /**
  * Configurações do app, por seção: aparência (cor de destaque e fundo, as
@@ -33,10 +33,14 @@ export default function Settings() {
     const { scheme, setScheme } = useAppScheme();
     // a troca remonta as telas; depois, volta para cá
     const pickScheme = (part) => setScheme(part, { returnTo: "/(tabs)/SettingsStack" });
-    // cor pronta: o marcador da roda fica no tom dela
-    const wheelHue = typeof scheme.accent === "number" ? scheme.accent : hueOf(ACCENTS[scheme.accent].accent);
+    // cor pronta: o marcador da barra fica no tom dela
+    const barHue = scheme.accent === "white" ? null : typeof scheme.accent === "number" ? scheme.accent : hueOf(ACCENTS[scheme.accent].accent);
+    // nome da cor: a branca vira "Preto" no fundo claro (lá ela é escura)
+    const preset = ACCENTS[scheme.accent];
+    const accentName = !preset ? tr("accentCustom")
+        : tr(isLightScheme() && preset.lightLabel ? preset.lightLabel : preset.label);
     const isDefaultScheme = scheme.accent === DEFAULT_SCHEME.accent && scheme.background === DEFAULT_SCHEME.background;
-    // arrastar na roda não pode rolar a tela
+    // arrastar na barra não pode rolar a tela
     const [scrollEnabled, setScrollEnabled] = useState(true);
 
     const platforms = [["steam", tr("platformSteam")], ["ra", tr("platformRa")]];
@@ -62,19 +66,34 @@ export default function Settings() {
                     <View style={styles.block}>
                         <View style={styles.blockHead}>
                             <Text style={styles.label}>{tr("accentColor")}</Text>
-                            <Text style={styles.value}>{ACCENTS[scheme.accent] ? tr(ACCENTS[scheme.accent].label) : tr("accentCustom")}</Text>
+                            <Text style={styles.value}>{accentName}</Text>
                         </View>
-                        <View style={styles.wheel}>
-                            <ColorWheel
-                                hue={wheelHue}
-                                size={164}
-                                color={COLORS.accent}
-                                onChange={hue => pickScheme({ accent: hue })}
-                                onDragChange={dragging => setScrollEnabled(!dragging)}
-                                accessibilityLabel={tr("accentColor")}
-                            />
+                        <View style={styles.colorRow}>
+                            <View style={styles.colorBar}>
+                                <ColorBar
+                                    hue={barHue}
+                                    color={COLORS.accent}
+                                    onChange={hue => pickScheme({ accent: hue })}
+                                    onDragChange={dragging => setScrollEnabled(!dragging)}
+                                    accessibilityLabel={tr("accentColor")}
+                                />
+                            </View>
+                            {/* cor neutra: branco (preto no fundo claro), fora da barra de tons */}
+                            <Pressable
+                                onPress={() => pickScheme({ accent: "white" })}
+                                accessibilityRole="button"
+                                accessibilityLabel={tr(isLightScheme() ? ACCENTS.white.lightLabel : ACCENTS.white.label)}
+                                accessibilityState={{ selected: scheme.accent === "white" }}
+                                style={({ pressed }) => [
+                                    styles.whiteSwatch,
+                                    scheme.accent === "white" && styles.whiteSwatchOn,
+                                    { opacity: pressed ? 0.8 : 1 },
+                                ]}
+                            >
+                                <View style={[styles.whiteDot, { backgroundColor: isLightScheme() ? ACCENTS.white.light.accent : ACCENTS.white.accent }]} />
+                            </Pressable>
                         </View>
-                        <Text style={styles.hint}>{tr("colorWheelHint")}</Text>
+                        <Text style={styles.hint}>{tr("colorBarHint")}</Text>
                     </View>
                     <View style={styles.block}>
                         <Text style={styles.label}>{tr("backgroundColor")}</Text>
@@ -93,7 +112,8 @@ export default function Settings() {
                                         {/* miniatura: o fundo, um cartão e a cor de destaque atual */}
                                         <View style={[styles.tile, { backgroundColor: bg.bg, borderColor: on ? COLORS.text : bg.border }]}>
                                             <View style={[styles.tileCard, { backgroundColor: bg.surface2 }]}>
-                                                <View style={[styles.tileDot, { backgroundColor: COLORS.accent }]} />
+                                                {/* a cor de destaque como ela fica neste fundo (no claro ela escurece) */}
+                                                <View style={[styles.tileDot, { backgroundColor: accentColors(scheme.accent, !!bg.light).accent }]} />
                                             </View>
                                         </View>
                                         <Text style={[styles.tileLabel, on && { color: COLORS.text }]} numberOfLines={1}>{tr(bg.label)}</Text>
@@ -234,7 +254,12 @@ const styles = themedStyles(() => ({
     block: { paddingVertical: 14, gap: 12 },
     blockHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
     value: { fontFamily: FONTS.bodyMedium, fontSize: 14, color: COLORS.textMuted },
-    wheel: { alignItems: "center", paddingTop: 4 },
+    colorRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingTop: 4 },
+    colorBar: { flex: 1 },
+    // bolinha da cor neutra; o anel marca quando ela está escolhida
+    whiteSwatch: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+    whiteSwatchOn: { borderColor: COLORS.text },
+    whiteDot: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: COLORS.border },
     restore: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 12 },
     restoreText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.accent },
     hint: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.textMuted, textAlign: "center" },

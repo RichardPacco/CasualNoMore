@@ -8,7 +8,8 @@ export default ({ config }) => {
     icon: "./assets/images/app_icon.png",
     scheme: "casualnomore",
     userInterfaceStyle: "dark",
-    backgroundColor: "#0A0E15",
+    // fundo padrão (Preto): a abertura já na cor do app
+    backgroundColor: "#000000",
     newArchEnabled: true,
     ios: {
       supportsTablet: true,
@@ -45,7 +46,7 @@ export default ({ config }) => {
           image: "./assets/images/app_icon.png",
           imageWidth: 160,
           resizeMode: "contain",
-          backgroundColor: "#0A0E15",
+          backgroundColor: "#000000",
         },
       ],
     ],

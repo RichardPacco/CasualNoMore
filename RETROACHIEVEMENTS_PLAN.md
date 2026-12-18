@@ -606,7 +606,7 @@ Feito (v6.0.0):
 - ✅ Tempo de mastery em "Quero jogar" virou um controle deslizante de duas alças (`MASTERY_STOPS`, `inTimeRange`)
 - Pendente aceito: a barra de navegação do Android fica preta enquanto um painel está aberto
 
-#### Ajustes depois da v6.0.0 ✅
+#### Ajustes depois da v6.0.0 ✅ (v6.5.0)
 - ✅ Listas de jogos (Steam e RA) sem a setinha de detalhes: segurar a linha atualiza o jogo; fixar/desfixar só na tela do jogo (a lista mostra o alfinete e a seção de fixados). "Quero jogar" mantém a setinha
 - ✅ Configurações: miniaturas de fundo dividindo a largura toda (4 por linha) e botão "Restaurar cores padrão" (só aparece fora do padrão)
 - ✅ Ordenação nas listas de amigos (`src/utils/friendSort.js`): Steam por jogos em comum (padrão), online primeiro, mais jogos e nome; RA por pontos (padrão), pontos softcore e nome
@@ -621,6 +621,7 @@ Feito (v6.0.0):
 - ✅ RetroAchievements: segurar um card atualiza só aquele jogo (GetGameInfoAndUserProgress)
 - ✅ "Quero jogar": "Estatísticas dos jogos" no lugar de "Tempos de mastery"; segurar um card atualiza as estatísticas dele (`refreshGameStats`); botão "Me surpreenda"
 - ✅ Abas sublinhadas (biblioteca do RA, jogos do amigo, amigos do RA) dividem a largura toda
+- ✅ Jogo masterizado no RA: coroa dourada 👑 no lugar da medalha, como no site do RA
 
 ## 6. Textos novos (i18n)
 

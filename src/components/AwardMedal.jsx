@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image, View } from "react-native";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
@@ -12,7 +12,8 @@ const silver = () => COLORS.textSoft;
 
 /**
  * Medalha do card pelo nível (`award` do LibraryGame):
- * - "complete" (Steam, 100%) e "mastered" (RA, 100% hardcore): a medalha dourada;
+ * - "complete" (Steam, 100%): a medalha dourada;
+ * - "mastered" (RA, 100% hardcore): coroa dourada, como no site do RA;
  * - "completed" (100% softcore): a mesma medalha em prata (sem uso hoje: só
  *   hardcore conta no RA, decisão D2);
  * - "beaten" (RA, zerou): bandeira.
@@ -33,8 +34,18 @@ export default function AwardMedal({ award, size = 24 }) {
         );
     }
 
-    const label = award === "mastered" ? tr("awardMastered")
-        : award === "completed" ? tr("awardCompleted")
+    if (award === "mastered") {
+        return (
+            <View
+                style={[styles.crown, { width: size, height: size }]}
+                accessibilityLabel={tr("awardMastered")}
+            >
+                <MaterialCommunityIcons name="crown" size={size} color={COLORS.gold} />
+            </View>
+        );
+    }
+
+    const label = award === "completed" ? tr("awardCompleted")
             : tr("filterCompleted");
     return (
         <Image
@@ -48,4 +59,5 @@ export default function AwardMedal({ award, size = 24 }) {
 
 const styles = themedStyles(() => ({
     flag: { backgroundColor: COLORS.accentSoft, alignItems: "center", justifyContent: "center" },
+    crown: { alignItems: "center", justifyContent: "center" },
 }));

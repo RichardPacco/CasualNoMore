@@ -1,0 +1,115 @@
+{
+ "count": 227,
+ "data": [
+  {
+   "game_id": 2708,
+   "game_name": "Doom",
+   "game_alias": "Doom, Doom 4, Doom 2016",
+   "game_type": "game",
+   "comp_main": 41636,
+   "comp_plus": 59198,
+   "comp_100": 97868,
+   "profile_platform": "Google Stadia, Nintendo Switch, PC, PlayStation 4, Xbox One",
+   "release_world": 2016
+  },
+  {
+   "game_id": 2701,
+   "game_name": "Doom",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 18073,
+   "comp_plus": 27196,
+   "comp_100": 35364,
+   "profile_platform": "3DO, Atari Jaguar, Game Boy Advance, Linux, Mobile, NEC PC-98, Nintendo Switch, PC, PlayStation, PlayStation 3, PlayStation 4, PlayStation 5, Sega 32X, Sega Saturn, Super Nintendo, Xbox 360, Xbox One, Xbox Series X/S",
+   "release_world": 1993
+  },
+  {
+   "game_id": 57506,
+   "game_name": "Doom Eternal",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 52138,
+   "comp_plus": 74347,
+   "comp_100": 107775,
+   "profile_platform": "Google Stadia, Nintendo Switch, PC, PlayStation 4, PlayStation 5, Xbox One, Xbox Series X/S",
+   "release_world": 2020
+  },
+  {
+   "game_id": 151986,
+   "game_name": "Doom: The Dark Ages",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 51580,
+   "comp_plus": 69884,
+   "comp_100": 88641,
+   "profile_platform": "PC, PlayStation 5, Xbox Series X/S",
+   "release_world": 2025
+  },
+  {
+   "game_id": 2704,
+   "game_name": "Doom 3",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 39385,
+   "comp_plus": 47102,
+   "comp_100": 60739,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox, Xbox 360, Xbox One",
+   "release_world": 2004
+  },
+  {
+   "game_id": 2705,
+   "game_name": "Doom 3: BFG Edition",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 34642,
+   "comp_plus": 56894,
+   "comp_100": 138310,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2012
+  },
+  {
+   "game_id": 2709,
+   "game_name": "Doom 64",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 25709,
+   "comp_plus": 33271,
+   "comp_100": 37855,
+   "profile_platform": "Google Stadia, Nintendo 64, Nintendo Switch, PC, PlayStation 4, Xbox One",
+   "release_world": 1997
+  },
+  {
+   "game_id": 2711,
+   "game_name": "Doom II: Hell on Earth",
+   "game_alias": "Doom 2",
+   "game_type": "game",
+   "comp_main": 25184,
+   "comp_plus": 35382,
+   "comp_100": 50906,
+   "profile_platform": "Game Boy Advance, Mobile, NEC PC-98, Nintendo Switch, PC, PlayStation 3, PlayStation 4, PlayStation 5, Xbox 360, Xbox One, Xbox Series X/S",
+   "release_world": 1994
+  },
+  {
+   "game_id": 2706,
+   "game_name": "Doom 3: Resurrection of Evil",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 14489,
+   "comp_plus": 18053,
+   "comp_100": 20825,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox, Xbox 360, Xbox One",
+   "release_world": 2005
+  },
+  {
+   "game_id": 35508,
+   "game_name": "Deponia Doomsday",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 39203,
+   "comp_plus": 43902,
+   "comp_100": 50163,
+   "profile_platform": "Linux, Mac, Nintendo Switch, PC, PlayStation 4, Xbox One",
+   "release_world": 2016
+  }
+ ]
+}

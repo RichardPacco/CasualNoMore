@@ -3,6 +3,7 @@ import * as NavigationBar from "expo-navigation-bar";
 import { Tabs, useRouter } from "expo-router";
 import { useContext, useEffect, useSyncExternalStore } from "react";
 import { StatusBar, Text, View } from "react-native";
+import HltbBridge from "@/src/components/HltbBridge";
 import Pressable from "@/src/components/ui/Pressable";
 import '../globals.css';
 import { AuthContext } from "@/src/context/AuthContext";
@@ -107,6 +108,8 @@ export default function TabsLayout() {
                 <Tabs.Screen name="ProfileStack" options={{ title: t("tabProfile") }} />
                 <Tabs.Screen name="SettingsStack" options={{ title: t("tabSettings") }} />
             </Tabs>
+            {/* navegador escondido da busca do HowLongToBeat (só aparece com buscas) */}
+            <HltbBridge />
         </View>
     );
 }

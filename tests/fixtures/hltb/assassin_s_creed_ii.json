@@ -1,0 +1,115 @@
+{
+ "count": 14,
+ "data": [
+  {
+   "game_id": 651,
+   "game_name": "Assassin's Creed II",
+   "game_alias": "Assassin's Creed 2",
+   "game_type": "game",
+   "comp_main": 69448,
+   "comp_plus": 94291,
+   "comp_100": 127740,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2009
+  },
+  {
+   "game_id": 65940,
+   "game_name": "Assassin's Creed III: Remastered",
+   "game_alias": "Assassin's Creed 3 Remastered",
+   "game_type": "game",
+   "comp_main": 53001,
+   "comp_plus": 109337,
+   "comp_100": 205165,
+   "profile_platform": "Google Stadia, Nintendo Switch, PC, PlayStation 4, Xbox One",
+   "release_world": 2019
+  },
+  {
+   "game_id": 655,
+   "game_name": "Assassin's Creed III",
+   "game_alias": "Assassins Creed 3",
+   "game_type": "game",
+   "comp_main": 59219,
+   "comp_plus": 112598,
+   "comp_100": 201102,
+   "profile_platform": "PC, PlayStation 3, Wii U, Xbox 360",
+   "release_world": 2012
+  },
+  {
+   "game_id": 657,
+   "game_name": "Assassin's Creed III: Liberation",
+   "game_alias": "Assassin's Creed: Liberation HD, Assassin's Creed III: Liberation - Remastered",
+   "game_type": "game",
+   "comp_main": 28468,
+   "comp_plus": 40516,
+   "comp_100": 58844,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, PlayStation Vita, Xbox 360, Xbox One",
+   "release_world": 2012
+  },
+  {
+   "game_id": 654,
+   "game_name": "Assassin's Creed II: Discovery",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 16516,
+   "comp_plus": 20940,
+   "comp_100": 24412,
+   "profile_platform": "Mobile, Nintendo DS",
+   "release_world": 2009
+  },
+  {
+   "game_id": 652,
+   "game_name": "Assassin's Creed II - Sequence 12: Battle of Forli DLC",
+   "game_alias": "Sequence 12: Battle of Forli, Battle of Forli DLC",
+   "game_type": "dlc",
+   "comp_main": 4499,
+   "comp_plus": 5428,
+   "comp_100": 6841,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2010
+  },
+  {
+   "game_id": 656,
+   "game_name": "Assassin's Creed III: Benedict Arnold DLC",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 2378,
+   "comp_plus": 3296,
+   "comp_100": 3741,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox 360",
+   "release_world": 2012
+  },
+  {
+   "game_id": 653,
+   "game_name": "Assassin's Creed II - Sequence 13: Bonfire of the Vanities + Templar Lairs DLC",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 6901,
+   "comp_plus": 7466,
+   "comp_100": 7469,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2010
+  },
+  {
+   "game_id": 14452,
+   "game_name": "Assassin's Creed III: The Tyranny of King Washington - The Betrayal DLC",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 4968,
+   "comp_plus": 9967,
+   "comp_100": 11612,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2013
+  },
+  {
+   "game_id": 27030,
+   "game_name": "Assassin's Creed III: The Tyranny of King Washington - The Infamy DLC",
+   "game_alias": "Assassin's Creed III:The Infamy",
+   "game_type": "dlc",
+   "comp_main": 6193,
+   "comp_plus": 8621,
+   "comp_100": 9829,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2013
+  }
+ ]
+}

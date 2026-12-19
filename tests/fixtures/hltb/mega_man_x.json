@@ -1,0 +1,115 @@
+{
+ "count": 28,
+ "data": [
+  {
+   "game_id": 5843,
+   "game_name": "Mega Man X",
+   "game_alias": "Rockman X",
+   "game_type": "game",
+   "comp_main": 12717,
+   "comp_plus": 15212,
+   "comp_100": 15440,
+   "profile_platform": "Mobile, PC, Super Nintendo",
+   "release_world": 1993
+  },
+  {
+   "game_id": 8425,
+   "game_name": "Shin Megami Tensei III: Nocturne",
+   "game_alias": "Shin Megami Tensei: Nocturne, Shin Megami Tensei: Lucifer's Call, Shin Megami Tensei III: Nocturne HD Remaster, Shin Megami Tensei III: Nocturne Maniax - Chronicle Edition",
+   "game_type": "game",
+   "comp_main": 175131,
+   "comp_plus": 223409,
+   "comp_100": 328023,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 2, PlayStation 4",
+   "release_world": 2003
+  },
+  {
+   "game_id": 59465,
+   "game_name": "Mega Man X Legacy Collection 1",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 64103,
+   "comp_plus": 92636,
+   "comp_100": 106792,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 4, Xbox One",
+   "release_world": 2018
+  },
+  {
+   "game_id": 59633,
+   "game_name": "Mega Man X Legacy Collection 2",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 62149,
+   "comp_plus": 90145,
+   "comp_100": 176117,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 4, Xbox One",
+   "release_world": 2018
+  },
+  {
+   "game_id": 74725,
+   "game_name": "Mega Man Zero/ZX Legacy Collection",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 96089,
+   "comp_plus": 188776,
+   "comp_100": 347961,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 4, Xbox One",
+   "release_world": 2020
+  },
+  {
+   "game_id": 130059,
+   "game_name": "Mega Man X DiVE Offline",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 63370,
+   "comp_plus": 120790,
+   "comp_100": 162532,
+   "profile_platform": "Mobile, PC",
+   "release_world": 2023
+  },
+  {
+   "game_id": 5846,
+   "game_name": "Mega Man X3",
+   "game_alias": "Rockman X3",
+   "game_type": "game",
+   "comp_main": 17820,
+   "comp_plus": 19538,
+   "comp_100": 21028,
+   "profile_platform": "Mobile, PC, PlayStation, Sega Saturn, Super Nintendo",
+   "release_world": 1995
+  },
+  {
+   "game_id": 5845,
+   "game_name": "Mega Man X2",
+   "game_alias": "Rockman X2",
+   "game_type": "game",
+   "comp_main": 16136,
+   "comp_plus": 18446,
+   "comp_100": 18609,
+   "profile_platform": "Super Nintendo",
+   "release_world": 1994
+  },
+  {
+   "game_id": 5847,
+   "game_name": "Mega Man X4",
+   "game_alias": "Rockman X4",
+   "game_type": "game",
+   "comp_main": 14195,
+   "comp_plus": 16736,
+   "comp_100": 20568,
+   "profile_platform": "PC, PlayStation, Sega Saturn",
+   "release_world": 1997
+  },
+  {
+   "game_id": 5848,
+   "game_name": "Mega Man X5",
+   "game_alias": "Rockman X5",
+   "game_type": "game",
+   "comp_main": 14662,
+   "comp_plus": 17005,
+   "comp_100": 23301,
+   "profile_platform": "PC, PlayStation",
+   "release_world": 2000
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "count": 5,
+ "data": [
+  {
+   "game_id": 9006,
+   "game_name": "Spyro the Dragon",
+   "game_alias": "Spyro the Dragon Reignited",
+   "game_type": "game",
+   "comp_main": 21977,
+   "comp_plus": 27075,
+   "comp_100": 30899,
+   "profile_platform": "PlayStation",
+   "release_world": 1998
+  },
+  {
+   "game_id": 187172,
+   "game_name": "Spyro: A Realm Beyond",
+   "game_alias": "Spyro the Dragon 4",
+   "game_type": "game",
+   "comp_main": 0,
+   "comp_plus": 0,
+   "comp_100": 0,
+   "profile_platform": "Nintendo Switch 2, PC, PlayStation 5, Xbox Series X/S",
+   "release_world": 2027
+  },
+  {
+   "game_id": 9011,
+   "game_name": "Spyro: Year of the Dragon",
+   "game_alias": "Spyro 3, Spyro: Year of The Dragon Reignited",
+   "game_type": "game",
+   "comp_main": 29330,
+   "comp_plus": 36728,
+   "comp_100": 44210,
+   "profile_platform": "PlayStation",
+   "release_world": 2000
+  },
+  {
+   "game_id": 9008,
+   "game_name": "Spyro: Enter the Dragonfly",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 34688,
+   "comp_plus": 37022,
+   "comp_100": 41901,
+   "profile_platform": "Nintendo GameCube, PlayStation 2",
+   "release_world": 2002
+  },
+  {
+   "game_id": 10022,
+   "game_name": "The Legend of Spyro: Dawn of the Dragon",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 33202,
+   "comp_plus": 41339,
+   "comp_100": 48961,
+   "profile_platform": "Nintendo DS, PlayStation 2, PlayStation 3, Wii, Xbox 360",
+   "release_world": 2008
+  }
+ ]
+}

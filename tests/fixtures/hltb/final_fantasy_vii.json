@@ -1,0 +1,93 @@
+{
+ "count": 18,
+ "data": [
+  {
+   "game_id": 3521,
+   "game_name": "Final Fantasy VII",
+   "game_alias": "Final Fantasy 7, FF7",
+   "game_type": "game",
+   "comp_main": 129652,
+   "comp_plus": 174185,
+   "comp_100": 282837,
+   "profile_platform": "Mobile, Nintendo Switch, PC, PlayStation, PlayStation 4, Xbox One",
+   "release_world": 1997
+  },
+  {
+   "game_id": 13152,
+   "game_name": "Final Fantasy VII (NES)",
+   "game_alias": "Core Crisis",
+   "game_type": "hack",
+   "comp_main": 89550,
+   "comp_plus": 0,
+   "comp_100": 0,
+   "profile_platform": "NES",
+   "release_world": 2005
+  },
+  {
+   "game_id": 57686,
+   "game_name": "Final Fantasy VII Remake",
+   "game_alias": "Final Fantasy VII Remake Intergrade, Final Fantasy 7 Remake",
+   "game_type": "game",
+   "comp_main": 116164,
+   "comp_plus": 148024,
+   "comp_100": 306550,
+   "profile_platform": "Nintendo Switch 2, PC, PlayStation 4, PlayStation 5, Xbox Series X/S",
+   "release_world": 2020
+  },
+  {
+   "game_id": 109434,
+   "game_name": "Final Fantasy VII Rebirth",
+   "game_alias": "Final Fantasy 7 Rebirth, Final Fantasy VII Remake Part 2",
+   "game_type": "game",
+   "comp_main": 173817,
+   "comp_plus": 328825,
+   "comp_100": 576615,
+   "profile_platform": "Nintendo Switch 2, PC, PlayStation 5, Xbox Series X/S",
+   "release_world": 2024
+  },
+  {
+   "game_id": 3524,
+   "game_name": "Final Fantasy VIII",
+   "game_alias": "Final Fantasy 8, FF8, Final Fantasy VIII Remastered",
+   "game_type": "game",
+   "comp_main": 137241,
+   "comp_plus": 187587,
+   "comp_100": 262642,
+   "profile_platform": "Nintendo Switch, PC, PlayStation, PlayStation 4, Xbox One",
+   "release_world": 1999
+  },
+  {
+   "game_id": 109435,
+   "game_name": "Crisis Core: Final Fantasy VII Reunion",
+   "game_alias": "Crisis Core: Final Fantasy 7 HD Remaster",
+   "game_type": "game",
+   "comp_main": 49956,
+   "comp_plus": 75936,
+   "comp_100": 166815,
+   "profile_platform": "Nintendo Switch, Nintendo Switch 2, PC, PlayStation 4, PlayStation 5, Xbox One, Xbox Series X/S",
+   "release_world": 2022
+  },
+  {
+   "game_id": 93443,
+   "game_name": "Final Fantasy VII Remake - Episode INTERmission",
+   "game_alias": "Final Fantasy 7 Remake - Episode INTERmission",
+   "game_type": "dlc",
+   "comp_main": 16232,
+   "comp_plus": 25077,
+   "comp_100": 58158,
+   "profile_platform": "Nintendo Switch 2, PC, PlayStation 5, Xbox Series X/S",
+   "release_world": 2021
+  },
+  {
+   "game_id": 187009,
+   "game_name": "Final Fantasy VII Revelation",
+   "game_alias": "Final Fantasy 7 Remake Part 3",
+   "game_type": "game",
+   "comp_main": 0,
+   "comp_plus": 0,
+   "comp_100": 0,
+   "profile_platform": "Nintendo Switch 2, PC, PlayStation 5, Xbox Series X/S",
+   "release_world": 2027
+  }
+ ]
+}

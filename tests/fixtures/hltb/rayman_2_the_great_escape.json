@@ -1,0 +1,16 @@
+{
+ "count": 1,
+ "data": [
+  {
+   "game_id": 7610,
+   "game_name": "Rayman 2: The Great Escape",
+   "game_alias": "",
+   "game_type": "game",
+   "comp_main": 28499,
+   "comp_plus": 30710,
+   "comp_100": 39729,
+   "profile_platform": "Dreamcast, Mobile, Nintendo 64, PC, PlayStation",
+   "release_world": 1999
+  }
+ ]
+}

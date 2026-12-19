@@ -104,6 +104,7 @@ function openApp() {
         "expo-router": { Tabs, useRouter: () => router },
         "react-native": { StatusBar: none, StyleSheet: { create: x => x }, Text: none, View: ({ children }) => children },
         "@/src/components/ui/Pressable": component,
+        "@/src/components/HltbBridge": { __esModule: true, default: none },
         "../globals.css": {},
         "@/src/context/AuthContext": auth,
         "@/src/i18n/LanguageContext": language,

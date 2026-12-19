@@ -1,0 +1,115 @@
+{
+ "count": 16,
+ "data": [
+  {
+   "game_id": 7585,
+   "game_name": "Ratchet & Clank",
+   "game_alias": "Ratchet and Clank",
+   "game_type": "game",
+   "comp_main": 43272,
+   "comp_plus": 55486,
+   "comp_100": 89645,
+   "profile_platform": "PlayStation 2, PlayStation 3, PlayStation Vita",
+   "release_world": 2002
+  },
+  {
+   "game_id": 35859,
+   "game_name": "Ratchet & Clank",
+   "game_alias": "Ratchet and Clank (2016)",
+   "game_type": "game",
+   "comp_main": 36724,
+   "comp_plus": 48033,
+   "comp_100": 85587,
+   "profile_platform": "PlayStation 4",
+   "release_world": 2016
+  },
+  {
+   "game_id": 79776,
+   "game_name": "Ratchet & Clank: Rift Apart",
+   "game_alias": "Ratchet and Clank: Rift Apart",
+   "game_type": "game",
+   "comp_main": 39697,
+   "comp_plus": 52292,
+   "comp_100": 65132,
+   "profile_platform": "PC, PlayStation 5",
+   "release_world": 2021
+  },
+  {
+   "game_id": 7596,
+   "game_name": "Ratchet & Clank: Up Your Arsenal",
+   "game_alias": "Ratchet and Clank: Up Your Arsenal, Ratchet & Clank 3",
+   "game_type": "game",
+   "comp_main": 39974,
+   "comp_plus": 53723,
+   "comp_100": 96104,
+   "profile_platform": "PlayStation 2, PlayStation 3, PlayStation Vita",
+   "release_world": 2004
+  },
+  {
+   "game_id": 7589,
+   "game_name": "Ratchet & Clank Future: Tools of Destruction",
+   "game_alias": "Ratchet and Clank: Tools of Destruction",
+   "game_type": "game",
+   "comp_main": 43756,
+   "comp_plus": 54785,
+   "comp_100": 122732,
+   "profile_platform": "PlayStation 3",
+   "release_world": 2007
+  },
+  {
+   "game_id": 7594,
+   "game_name": "Ratchet & Clank: Going Commando",
+   "game_alias": "Ratchet & Clank 2",
+   "game_type": "game",
+   "comp_main": 47243,
+   "comp_plus": 64589,
+   "comp_100": 102119,
+   "profile_platform": "Emulated, PlayStation 2, PlayStation 3, PlayStation Vita",
+   "release_world": 2003
+  },
+  {
+   "game_id": 7587,
+   "game_name": "Ratchet & Clank Future: A Crack in Time",
+   "game_alias": "Ratchet and Clank: A Crack in Time",
+   "game_type": "game",
+   "comp_main": 37582,
+   "comp_plus": 51086,
+   "comp_100": 78474,
+   "profile_platform": "PlayStation 3",
+   "release_world": 2009
+  },
+  {
+   "game_id": 7588,
+   "game_name": "Ratchet & Clank Future: Quest for Booty",
+   "game_alias": "Ratchet and Clank: Quest for Booty",
+   "game_type": "game",
+   "comp_main": 11076,
+   "comp_plus": 14217,
+   "comp_100": 14909,
+   "profile_platform": "PlayStation 3",
+   "release_world": 2008
+  },
+  {
+   "game_id": 7597,
+   "game_name": "Ratchet: Deadlocked",
+   "game_alias": "Ratchet: Gladiator, Ratchet & Clank 4",
+   "game_type": "game",
+   "comp_main": 27147,
+   "comp_plus": 33010,
+   "comp_100": 59289,
+   "profile_platform": "PlayStation 2, PlayStation 3",
+   "release_world": 2005
+  },
+  {
+   "game_id": 7595,
+   "game_name": "Ratchet & Clank: Size Matters",
+   "game_alias": "Ratchet and Clank: Size Matters",
+   "game_type": "game",
+   "comp_main": 24822,
+   "comp_plus": 33158,
+   "comp_100": 51386,
+   "profile_platform": "PlayStation 2, PlayStation 4, PlayStation 5, PlayStation Portable",
+   "release_world": 2007
+  }
+ ]
+}

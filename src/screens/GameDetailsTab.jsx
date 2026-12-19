@@ -10,7 +10,7 @@ import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
 import { openLink } from "@/src/utils/openLink";
-import { useContext, useEffect, useState } from 'react';
+import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import RenderHTML, { defaultSystemFonts } from 'react-native-render-html';
 
@@ -122,14 +122,7 @@ export default function GameDetailsTab({ game }) {
             {(gameDetail?.short_description || gameDetail?.detailed_description) && (
                 <DetailSection title={tr("aboutGame")}>
                     <View style={styles.about}>
-                        <RenderHTML
-                            contentWidth={width - 40}
-                            source={{ html: description || gameDetail.short_description || "" }}
-                            systemFonts={HTML_FONTS}
-                            baseStyle={styles.html}
-                            tagsStyles={{ a: { color: COLORS.accent }, strong: { fontFamily: FONTS.bodySemibold } }}
-                            ignoredDomTags={HTML_IGNORED_TAGS}
-                        />
+                        <StoreDescription html={description || gameDetail.short_description || ""} width={width - 40} />
                         {gameDetail.detailed_description && (
                             <Pressable
                                 onPress={() => setShowFull(v => !v)}
@@ -145,6 +138,29 @@ export default function GameDetailsTab({ game }) {
         </ScrollView>
     );
 }
+
+/**
+ * Descrição da loja em HTML. Separada e memorizada: a aba redesenha várias
+ * vezes enquanto carrega (detalhes, HowLongToBeat), e o RenderHTML reclama
+ * (e refaz a árvore inteira) se as props mudam a cada redesenho.
+ */
+const StoreDescription = memo(function StoreDescription({ html, width }) {
+    const source = useMemo(() => ({ html }), [html]);
+    const tagsStyles = useMemo(() => ({
+        a: { color: COLORS.accent },
+        strong: { fontFamily: FONTS.bodySemibold },
+    }), []);
+    return (
+        <RenderHTML
+            contentWidth={width}
+            source={source}
+            systemFonts={HTML_FONTS}
+            baseStyle={styles.html}
+            tagsStyles={tagsStyles}
+            ignoredDomTags={HTML_IGNORED_TAGS}
+        />
+    );
+});
 
 const styles = themedStyles(() => ({
     scroll: { flex: 1, backgroundColor: COLORS.bg },

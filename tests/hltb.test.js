@@ -152,7 +152,7 @@ function lookupEnv({ fail = false } = {}) {
         },
         "@/src/utils/hltbMatch": match,
     });
-    return { env, lookup: hook.lookupHltb };
+    return { env, lookup: hook.lookupHltb, refresh: hook.refreshHltb };
 }
 
 test("busca só o que ainda não tem registro; 'não achou' também fica salvo", async () => {
@@ -209,4 +209,28 @@ test("com o navegador escondido: a busca passa por ele; barrado para na sessão"
     await assert.rejects(api.searchHltb(["x"]), e => e.kind === "blocked");
     assert.equal(api.hltbAvailable(), false);
     api.resetHltb();
+});
+
+test("toque longo: busca de novo mesmo salvo e grava por cima (inclusive 'não achou')", async () => {
+    const { env, lookup, refresh } = lookupEnv();
+    const game = { platform: "ra", gameId: 3, name: "Rayman 2: The Great Escape" };
+    env.db.set("ra:3", { status: "none", hltbId: null });
+    assert.equal((await lookup(game)).status, "none");
+    assert.equal(env.searches, 0);
+    assert.equal((await refresh(game)).hltbId, 7610);
+    assert.equal(env.searches, 1);
+    assert.equal(env.db.get("ra:3").status, "ok");
+});
+
+test("toque longo com a busca falhando não mexe no que está salvo", async () => {
+    const { env, refresh } = lookupEnv({ fail: true });
+    env.db.set("steam:5", { status: "ok", hltbId: 1 });
+    const original = console.warn;
+    console.warn = () => { };
+    try {
+        assert.equal(await refresh({ platform: "steam", gameId: 5, name: "Outpath" }), null);
+    } finally {
+        console.warn = original;
+    }
+    assert.deepEqual(env.db.get("steam:5"), { status: "ok", hltbId: 1 });
 });

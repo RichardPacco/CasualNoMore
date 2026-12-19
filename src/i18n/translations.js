@@ -201,6 +201,8 @@ export const translations = {
     gameInfo: { pt: "Informações", en: "Information" },
     gameLinks: { pt: "Links", en: "Links" },
     viewOnHltb: { pt: "Ver no HowLongToBeat", en: "View on HowLongToBeat" },
+    gameFiles: { pt: "Arquivos compatíveis", en: "Compatible files" },
+    gameFilePatch: { pt: "Baixar o patch", en: "Download the patch" },
     hltbTitle: { pt: "Tempo para zerar · HowLongToBeat", en: "Time to beat · HowLongToBeat" },
     hltbMain: { pt: "História", en: "Main story" },
     hltbExtra: { pt: "História + extras", en: "Main + extras" },

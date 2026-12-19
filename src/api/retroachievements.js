@@ -189,6 +189,11 @@ export function getGameInfoAndUserProgress(u, gameId) {
     return raFetch("GetGameInfoAndUserProgress", { u, g: gameId, a: 1 });
 }
 
+/** Arquivos (ROMs) compatíveis com o set do jogo: nome, MD5, etiquetas e patch. */
+export function getGameHashes(gameId) {
+    return raFetch("GetGameHashes", { i: gameId });
+}
+
 /** Jogos jogados recentemente (máx. 50 por chamada). */
 export async function getUserRecentlyPlayedGames(u, count = 50) {
     const list = await raFetch("GetUserRecentlyPlayedGames", { u, c: Math.min(count, 50) });

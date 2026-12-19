@@ -2,6 +2,7 @@ import { ActivityIndicator, ScrollView } from "react-native";
 import { hltbUrl } from "@/src/api/hltb";
 import { raForumUrl, raGameUrl } from "@/src/api/retroachievements";
 import { DetailSection, InfoRow, LinkRow } from "@/src/components/DetailRows";
+import GameFiles from "@/src/components/GameFiles";
 import HltbTimes, { hasHltbTimes } from "@/src/components/HltbTimes";
 import useHltb from "@/src/hooks/useHltb";
 import { splitRaTitle } from "@/src/platforms/ra/title";
@@ -26,8 +27,9 @@ function releaseText(details) {
  * Aba Detalhes de um jogo do RetroAchievements, em seções com linhas (padrão
  * das listas): links primeiro (página no RA, fórum e guia quando existem,
  * HowLongToBeat), depois informações (console, lançamento, gênero,
- * jogadores, publicadora, desenvolvedora) e os tempos do HowLongToBeat
- * (quando a busca acha o jogo). O RA não tem descrição do jogo.
+ * jogadores, publicadora, desenvolvedora), os tempos do HowLongToBeat
+ * (quando a busca acha o jogo) e os arquivos compatíveis com o set. O RA não
+ * tem descrição do jogo.
  * Props: game (linha do banco, com `name`), details (de useRaGame), loading.
  */
 export default function RaGameDetailsTab({ game, details, loading }) {
@@ -74,6 +76,8 @@ export default function RaGameDetailsTab({ game, details, loading }) {
                     </>
                 )}
             </DetailSection>
+
+            <GameFiles files={details?.hashes} />
         </ScrollView>
     );
 }

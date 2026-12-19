@@ -1,8 +1,8 @@
-import { getGameInfoAndUserProgress } from "@/src/api/retroachievements";
-import { saveRaGameInfo } from "@/src/database/raDb";
+import { getGameHashes, getGameInfoAndUserProgress } from "@/src/api/retroachievements";
+import { saveRaGameHashes, saveRaGameInfo } from "@/src/database/raDb";
 import { computeProgress } from "@/src/utils/achievements";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toAchievements, toDetails } from "./adapter";
+import { toAchievements, toDetails, toHashes } from "./adapter";
 
 /**
  * Dados de um jogo do RetroAchievements para a tela do jogo: conquistas
@@ -25,18 +25,31 @@ export default function useRaGame(row, account) {
 
     // a busca em andamento é descartada se o jogo mudar ou a tela fechar
     const genRef = useRef(0);
+    // Arquivos compatíveis: buscados uma vez por jogo e guardados; depois só
+    // o toque longo na biblioteca busca de novo (refreshGame em useRaLibrary)
+    const savedHashes = useRef(undefined);
+    savedHashes.current = current?.details?.hashes;
 
-    /** Busca o jogo no RA e grava. Retorna as conquistas (ou null se falhar). */
-    const fetchGame = useCallback(async () => {
+    /**
+     * Busca o jogo no RA e grava. Retorna as conquistas (ou null se falhar).
+     * `known`: arquivos compatíveis já salvos (passados por quem chama, para
+     * não depender de um estado que ainda não atualizou).
+     */
+    const fetchGame = useCallback(async (known) => {
         if (!ulid || !gameId) return null;
         const gen = ++genRef.current;
         try {
-            const info = await getGameInfoAndUserProgress(ulid, gameId);
+            // arquivos compatíveis: os já salvos; sem eles, busca junto (se
+            // falhar, fica sem o campo e a próxima abertura tenta de novo)
+            const [info, hashes] = await Promise.all([
+                getGameInfoAndUserProgress(ulid, gameId),
+                Array.isArray(known) ? known : getGameHashes(gameId).then(toHashes).catch(() => undefined),
+            ]);
             if (genRef.current !== gen) return null;
             const list = toAchievements(info);
             const saved = await saveRaGameInfo(ulid, gameId, {
                 achievements: list,
-                details: toDetails(info),
+                details: { ...toDetails(info), hashes },
                 info,
             });
             if (genRef.current !== gen) return null;
@@ -50,6 +63,20 @@ export default function useRaGame(row, account) {
             return null;
         } finally {
             if (genRef.current === gen) setLoading(false);
+        }
+    }, [ulid, gameId]);
+
+    /** Só os arquivos compatíveis (jogo já salvo sem eles). Falha: tenta na próxima abertura. */
+    const fetchHashes = useCallback(async () => {
+        if (!ulid || !gameId) return;
+        const gen = genRef.current;
+        try {
+            const hashes = toHashes(await getGameHashes(gameId));
+            if (genRef.current !== gen) return;
+            const saved = await saveRaGameHashes(ulid, gameId, hashes);
+            if (genRef.current === gen && saved) setCurrent(saved);
+        } catch (err) {
+            console.warn("[RaGame] arquivos compatíveis falharam", gameId, err?.message);
         }
     }, [ulid, gameId]);
 
@@ -69,11 +96,13 @@ export default function useRaGame(row, account) {
             || (saved.length > 0 && saved[0].players === undefined);
         if (row.achievementsStatus === "done" && !changed) {
             setLoading(false);
-            return;
+            // jogo salvo antes dos arquivos compatíveis: busca só eles, uma vez
+            if (!Array.isArray(row.details?.hashes)) fetchHashes();
+        } else {
+            // com a lista antiga na tela, busca por cima sem a tela de carregamento
+            setLoading(saved.length === 0);
+            fetchGame(row.details?.hashes);
         }
-        // com a lista antiga na tela, busca por cima sem a tela de carregamento
-        setLoading(saved.length === 0);
-        fetchGame();
         return () => {
             // jogo trocou ou a tela fechou: a busca em andamento para de escrever
             // eslint-disable-next-line react-hooks/exhaustive-deps -- incremento intencional do counter
@@ -81,6 +110,9 @@ export default function useRaGame(row, account) {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando o jogo muda
     }, [gameId, ulid]);
+
+    // atualizar a tela do jogo reaproveita os arquivos já salvos
+    const refresh = useCallback(() => fetchGame(savedHashes.current), [fetchGame]);
 
     const { unlocked, total, percent } = computeProgress(achievements);
     const points = achievements.reduce((sum, a) => sum + (a.points || 0), 0);
@@ -97,6 +129,6 @@ export default function useRaGame(row, account) {
         percent,
         points,
         pointsEarned,
-        refresh: fetchGame,
+        refresh,
     };
 }

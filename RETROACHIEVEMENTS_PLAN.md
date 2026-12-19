@@ -630,6 +630,9 @@ Feito (v6.0.0):
 - ✅ Aba Detalhes (Steam e RA) mostra "Tempo para zerar · HowLongToBeat" (história, história + extras, 100%) antes de "Informações"; o link para o site só aparece sem tempos. Runbook em `docs/HLTB_RUNBOOK.md`
 - ✅ Busca pelo navegador escondido (`HltbBridge`, WebView 1×1 que resolve o desafio do site), escolha rígida do jogo (`hltbMatch`), cada jogo buscado uma vez e salvo em `hltb_times` (inclusive "não achou"); falha não grava e mantém o link
 
+#### Arquivos compatíveis (RA) ✅
+- ✅ Aba Detalhes do RA lista as ROMs que o set aceita (GetGameHashes): nome, etiquetas (redump, nointro...), MD5 e o link do patch quando existe (`GameFiles`). Salvo dentro de `details.hashes`; buscado uma vez por jogo e de novo só no toque longo da biblioteca. Filtro por tipo de conquista fica só em "Perdíveis" (decisão)
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

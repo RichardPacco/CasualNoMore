@@ -82,6 +82,9 @@ function openApp() {
         "@react-native-async-storage/async-storage": asyncStorage,
         "@/src/context/AuthContext": auth,
         "@/src/context/SettingsContext": { useSettings: () => ({ settings: {} }) },
+        "@/src/database/db": { parseJson: (v) => (typeof v === "string" ? JSON.parse(v) : v ?? null) },
+        "@/src/hooks/useHltb": { refreshHltb: async () => null },
+        "@/src/utils/gameEvents": load("src/utils/gameEvents.js"),
         "@/src/platforms": { PLATFORM_ORDER: ["steam", "ra"], PLATFORMS: { steam: steamAdapter, ra: raAdapter } },
         "@/src/platforms/ra/useRaLibrary": load("src/platforms/ra/useRaLibrary.js", {
             "@/src/api/retroachievements": raApi, "@/src/database/raDb": raDb, "@/src/i18n/LanguageContext": language,

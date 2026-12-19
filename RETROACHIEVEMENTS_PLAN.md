@@ -634,6 +634,11 @@ Feito (v6.0.0):
 - ✅ Aba Detalhes do RA lista as ROMs que o set aceita (GetGameHashes): nome, etiquetas (redump, nointro...), MD5 e o link do patch quando existe (`GameFiles`). Salvo dentro de `details.hashes`; buscado uma vez por jogo e de novo só no toque longo da biblioteca. Filtro por tipo de conquista fica só em "Perdíveis" (decisão)
 - ✅ Segurar o card: o fundo só começa a encher depois de 250 ms e o toque longo dispara em 500 ms (toques curtos não enchem mais) (v7.0.0)
 
+#### Ajustes da v7.1.0 ✅
+- ✅ Fixar um jogo pela lista de um amigo aparece na biblioteca na hora (aviso `gameEvents` da tela do jogo para a biblioteca)
+- ✅ Toque longo na biblioteca também busca de novo os tempos do HowLongToBeat, por cima do salvo (inclusive "não achou")
+- ✅ Descrição da loja memorizada (`StoreDescription`): o RenderHTML não refaz o motor a cada redesenho da aba Detalhes
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

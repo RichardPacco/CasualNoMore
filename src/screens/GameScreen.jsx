@@ -18,6 +18,7 @@ import useRaGame from "@/src/platforms/ra/useRaGame";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles, withAlpha } from "@/src/theme/theme";
 import { getGameCounts } from "@/src/utils/achievements";
+import { emitGameChanged } from "@/src/utils/gameEvents";
 import { formatDuration, playtimeLine } from "@/src/utils/playtime";
 import { showToast } from "@/src/utils/toast";
 
@@ -83,11 +84,15 @@ export default function GameScreen({ route, navigation }) {
         headerCandidates.length
     );
 
-    /** Fixa/desfixa o jogo (a biblioteca relê a linha ao voltar). */
+    /**
+     * Fixa/desfixa o jogo. Avisa a biblioteca, que relê a linha mesmo com a
+     * tela aberta por outra aba (lista de um amigo).
+     */
     const togglePin = async () => {
         if (!connected || !game) return;
         const pinned = await platform.togglePin(accounts, id);
         setGame(g => ({ ...g, pinned }));
+        emitGameChanged({ platform: platformId, id });
         showToast(pinned ? tr("gamePinned") : tr("gameUnpinned"), "success");
     };
 

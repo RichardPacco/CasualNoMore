@@ -64,6 +64,29 @@ export function lookupHltb({ platform, gameId, name, year, hack = false, save = 
 }
 
 /**
+ * Busca de novo e grava por cima, mesmo já salvo (toque longo na biblioteca).
+ * "Não achou" também grava (resolve jogo que o site cadastrou depois). Falha
+ * da busca não mexe no que está salvo. Retorna o registro novo ou null.
+ */
+export async function refreshHltb({ platform, gameId, name, year, hack = false }) {
+    if (!gameId || !name || !hltbAvailable()) return null;
+    const key = `${platform}:${gameId}`;
+    const run = queue.then(async () => {
+        const results = await searchHltb(hltbSearchTerms(name));
+        return pickHltbGame(results, { name, year, hack });
+    });
+    queue = run.catch(() => { });
+    try {
+        const match = await run;
+        memory.delete(key);
+        return await saveHltbTimes(platform, gameId, match);
+    } catch (err) {
+        console.warn("[hltb] atualizar falhou", err?.kind ?? "", err?.message);
+        return null;
+    }
+}
+
+/**
  * Tempos do HowLongToBeat para a aba Detalhes.
  * `game`: { platform, gameId, name, year?, hack?, save? } (save false = não
  * grava; hack = jogo de fã do RA, só casa com hack no HowLongToBeat).

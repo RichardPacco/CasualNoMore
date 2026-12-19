@@ -1,13 +1,29 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AuthContext } from "@/src/context/AuthContext";
+import { parseJson } from "@/src/database/db";
+import { refreshHltb } from "@/src/hooks/useHltb";
 import { useSettings } from "@/src/context/SettingsContext";
 import { PLATFORM_ORDER, PLATFORMS } from "@/src/platforms";
 import useRaLibrary from "@/src/platforms/ra/useRaLibrary";
 import useSteamLibrary from "@/src/platforms/steam/useSteamLibrary";
+import { onGameChanged } from "@/src/utils/gameEvents";
 
 // Plataforma escolhida no seletor da biblioteca (salva no aparelho)
 const ACTIVE_PLATFORM_KEY = "@library_platform";
+
+/** Dados da busca no HowLongToBeat para um jogo da biblioteca (nome, ano, hack). */
+function hltbInputFor(game, rows) {
+    if (game.platform === "steam") {
+        const row = rows.steam.find(r => r.appid === game.id);
+        const details = parseJson(row?.details);
+        const year = Number(details?.release_date?.date?.match(/\d{4}/)?.[0]) || null;
+        return { platform: "steam", gameId: game.id, name: row?.name || game.name, year };
+    }
+    const row = rows.ra.find(r => r.gameId === game.id);
+    const year = Number(String(row?.details?.released ?? "").slice(0, 4)) || null;
+    return { platform: "ra", gameId: game.id, name: row?.title || game.name, year, hack: !!game.flags?.hack };
+}
 
 /**
  * Biblioteca separada por plataforma (decisão D1 do plano): as bibliotecas
@@ -58,8 +74,22 @@ export default function useLibrary() {
         ra: { refreshGame: raRefresh, reloadGame: raReload },
     }), [steamRefresh, steamReload, raRefresh, raReload]);
 
-    const refreshGame = useCallback((game) => byPlatform[game.platform]?.refreshGame(game.id), [byPlatform]);
+    // linhas cruas (com os detalhes) para o toque longo achar o ano de lançamento
+    const rowsRef = useRef({ steam: [], ra: [] });
+    rowsRef.current = { steam: steam.rows, ra: ra.rows };
+
+    /**
+     * Toque longo: atualiza o jogo na plataforma e, em paralelo, busca de novo
+     * os tempos do HowLongToBeat (por cima do que estava salvo).
+     */
+    const refreshGame = useCallback((game) => {
+        refreshHltb(hltbInputFor(game, rowsRef.current));
+        return byPlatform[game.platform]?.refreshGame(game.id);
+    }, [byPlatform]);
     const reloadGame = useCallback((game) => byPlatform[game.platform]?.reloadGame(game.id), [byPlatform]);
+
+    // jogo mudou em outra tela (ex.: fixado pela lista de um amigo): relê só ele
+    useEffect(() => onGameChanged(g => byPlatform[g.platform]?.reloadGame(g.id)), [byPlatform]);
 
     const isRa = active === "ra";
     return {

@@ -1,6 +1,11 @@
 import { ActivityIndicator, ScrollView } from "react-native";
+import { hltbUrl } from "@/src/api/hltb";
 import { raForumUrl, raGameUrl } from "@/src/api/retroachievements";
 import { DetailSection, InfoRow, LinkRow } from "@/src/components/DetailRows";
+import GameFiles from "@/src/components/GameFiles";
+import HltbTimes, { hasHltbTimes } from "@/src/components/HltbTimes";
+import useHltb from "@/src/hooks/useHltb";
+import { splitRaTitle } from "@/src/platforms/ra/title";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
@@ -22,7 +27,9 @@ function releaseText(details) {
  * Aba Detalhes de um jogo do RetroAchievements, em seções com linhas (padrão
  * das listas): links primeiro (página no RA, fórum e guia quando existem,
  * HowLongToBeat), depois informações (console, lançamento, gênero,
- * jogadores, publicadora, desenvolvedora). O RA não tem descrição do jogo.
+ * jogadores, publicadora, desenvolvedora), os tempos do HowLongToBeat
+ * (quando a busca acha o jogo) e os arquivos compatíveis com o set. O RA não
+ * tem descrição do jogo.
  * Props: game (linha do banco, com `name`), details (de useRaGame), loading.
  */
 export default function RaGameDetailsTab({ game, details, loading }) {
@@ -30,6 +37,10 @@ export default function RaGameDetailsTab({ game, details, loading }) {
     // total de jogadores (a API não separa os de hardcore: os campos
     // NumDistinctPlayersCasual/Hardcore só repetem o total)
     const players = details?.players ? details.players.toLocaleString() : null;
+    const releaseYear = Number(String(details?.released ?? "").slice(0, 4)) || null;
+    // hack de fã ("~Hack~ ..."): só vale um hack no HowLongToBeat
+    const hack = splitRaTitle(game.name || "").tags.includes("Hack");
+    const hltb = useHltb({ platform: "ra", gameId: game.gameId, name: game.name, year: releaseYear, hack, ready: !loading });
 
     return (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -42,9 +53,14 @@ export default function RaGameDetailsTab({ game, details, loading }) {
                 {details?.guideUrl && (
                     <LinkRow icon="book-outline" label={tr("guide")} onPress={() => openLink(details.guideUrl)} />
                 )}
-                {/* HowLongToBeat: busca pelo nome, como na Steam */}
-                <LinkRow icon="time-outline" label={tr("viewOnHltb")} onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)} />
+                {/* HowLongToBeat: só quando a busca terminou sem tempos (assim o
+                    link não aparece e some quando os tempos chegam) */}
+                {!hltb.loading && !hasHltbTimes(hltb.row) && (
+                    <LinkRow icon="time-outline" label={tr("viewOnHltb")} onPress={() => openLink(hltbUrl(hltb.row?.hltbId, game.name))} />
+                )}
             </DetailSection>
+
+            <HltbTimes row={hltb.row} />
 
             <DetailSection title={tr("gameInfo")}>
                 {loading && !details ? (
@@ -60,6 +76,8 @@ export default function RaGameDetailsTab({ game, details, loading }) {
                     </>
                 )}
             </DetailSection>
+
+            <GameFiles files={details?.hashes} />
         </ScrollView>
     );
 }

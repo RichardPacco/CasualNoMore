@@ -221,6 +221,20 @@ export async function saveRaGameInfo(ulid, gameId, { achievements, details, info
 }
 
 /**
+ * Grava só os arquivos compatíveis (GetGameHashes) dentro dos detalhes do
+ * jogo, sem mexer no resto. Retorna a linha nova (null se o jogo não existe).
+ */
+export async function saveRaGameHashes(ulid, gameId, hashes) {
+    const table = await ensureRaTable(ulid);
+    const db = await openDB();
+    const row = await db.getFirstAsync(`SELECT details FROM ${table} WHERE gameId = ?`, [gameId]);
+    if (!row) return null;
+    const details = { ...(parseJson(row.details) || {}), hashes };
+    await db.runAsync(`UPDATE ${table} SET details = ? WHERE gameId = ?`, [JSON.stringify(details), gameId]);
+    return getRaGame(ulid, gameId);
+}
+
+/**
  * Garante uma linha para um jogo da lista "Quero jogar" que ainda não está na
  * biblioteca (nunca jogado), para a tela do jogo conseguir abri-lo. Não mexe
  * se o jogo já existir. A próxima sincronização tira a linha de novo se o

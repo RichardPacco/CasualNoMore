@@ -1,6 +1,9 @@
+import { hltbUrl } from "@/src/api/hltb";
 import { getGameStoreDetails } from "@/src/api/steam";
 import { DetailSection, InfoRow, LinkRow } from "@/src/components/DetailRows";
+import HltbTimes, { hasHltbTimes } from "@/src/components/HltbTimes";
 import { AuthContext } from "@/src/context/AuthContext";
+import useHltb from "@/src/hooks/useHltb";
 import { getGame, parseJson, updateGameDetails } from "@/src/database/db";
 import { getLanguageStore } from "@/src/i18n/langStore";
 import { useLanguage } from "@/src/i18n/LanguageContext";
@@ -18,7 +21,8 @@ const HTML_IGNORED_TAGS = ["video", "iframe", "source", "picture", "object", "em
 /**
  * Aba Detalhes do jogo da Steam, em seções com linhas (padrão das listas):
  * links primeiro (loja, guias, discussões, HowLongToBeat), depois
- * informações (gênero, lançamento, Metacritic) e a descrição da loja com "Ler mais".
+ * informações (gênero, lançamento, Metacritic), os tempos do HowLongToBeat
+ * (quando a busca acha o jogo) e a descrição da loja com "Ler mais".
  */
 export default function GameDetailsTab({ game }) {
     const { steamId } = useContext(AuthContext);
@@ -26,7 +30,12 @@ export default function GameDetailsTab({ game }) {
     const cachedDetails = parseJson(game?.details);
     const [gameDetail, setGameDetail] = useState(cachedDetails);
     const [showFull, setShowFull] = useState(false);
+    // detalhes da loja resolvidos (com ou sem sucesso): a busca no HowLongToBeat espera o ano
+    const [detailsDone, setDetailsDone] = useState(!!cachedDetails);
     const { width } = useWindowDimensions();
+    // tempos do HowLongToBeat; jogo fora da sua biblioteca não é gravado
+    const releaseYear = Number(gameDetail?.release_date?.date?.match(/\d{4}/)?.[0]) || null;
+    const hltb = useHltb({ platform: "steam", gameId: game?.appid, name: game?.name, year: releaseYear, save: !game?.notOwned, ready: detailsDone });
 
     useEffect(() => {
         if (!game) return;
@@ -76,7 +85,7 @@ export default function GameDetailsTab({ game }) {
             }
         };
 
-        loadDetails();
+        loadDetails().finally(() => { if (!cancelled) setDetailsDone(true); });
         return () => {
             cancelled = true;
         };
@@ -95,10 +104,14 @@ export default function GameDetailsTab({ game }) {
                 <LinkRow icon="storefront-outline" label={tr("viewInSteamStore")} onPress={() => openLink(`https://store.steampowered.com/app/${appid}`)} />
                 <LinkRow icon="book-outline" label={tr("communityGuides")} onPress={() => openLink(`https://steamcommunity.com/app/${appid}/guides/`)} />
                 <LinkRow icon="chatbubbles-outline" label={tr("steamDiscussions")} onPress={() => openLink(`https://steamcommunity.com/app/${appid}/discussions/`)} />
-                {/* HowLongToBeat não tem API oficial nem liga o appid da Steam ao
-                    id dele: abre a busca do site pelo nome do jogo */}
-                <LinkRow icon="time-outline" label={tr("viewOnHltb")} onPress={() => openLink(`https://howlongtobeat.com/?q=${encodeURIComponent(game.name || "")}`)} />
+                {/* HowLongToBeat: só quando a busca terminou sem tempos (assim o
+                    link não aparece e some quando os tempos chegam) */}
+                {!hltb.loading && !hasHltbTimes(hltb.row) && (
+                    <LinkRow icon="time-outline" label={tr("viewOnHltb")} onPress={() => openLink(hltbUrl(hltb.row?.hltbId, game.name))} />
+                )}
             </DetailSection>
+
+            <HltbTimes row={hltb.row} />
 
             <DetailSection title={tr("gameInfo")}>
                 <InfoRow label={tr("genre")} value={genre} />

@@ -1,0 +1,115 @@
+{
+ "count": 10,
+ "data": [
+  {
+   "game_id": 2225,
+   "game_name": "Dark Souls II",
+   "game_alias": "Dark Souls 2",
+   "game_type": "game",
+   "comp_main": 154952,
+   "comp_plus": 223425,
+   "comp_100": 432144,
+   "profile_platform": "PC, PlayStation 3, Xbox 360",
+   "release_world": 2014
+  },
+  {
+   "game_id": 26803,
+   "game_name": "Dark Souls III",
+   "game_alias": "Dark Souls 3",
+   "game_type": "game",
+   "comp_main": 112196,
+   "comp_plus": 174451,
+   "comp_100": 362535,
+   "profile_platform": "PC, PlayStation 4, Xbox One",
+   "release_world": 2016
+  },
+  {
+   "game_id": 25311,
+   "game_name": "Dark Souls II: Scholar of the First Sin",
+   "game_alias": "Dark Souls 2: Scholar of the First Sin",
+   "game_type": "game",
+   "comp_main": 127778,
+   "comp_plus": 219539,
+   "comp_100": 367223,
+   "profile_platform": "PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2015
+  },
+  {
+   "game_id": 43427,
+   "game_name": "Dark Souls III: The Ringed City",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 24050,
+   "comp_plus": 29503,
+   "comp_100": 37516,
+   "profile_platform": "PC, PlayStation 4, Xbox One",
+   "release_world": 2017
+  },
+  {
+   "game_id": 40747,
+   "game_name": "Dark Souls III: Ashes of Ariandel",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 13636,
+   "comp_plus": 18398,
+   "comp_100": 22644,
+   "profile_platform": "PC, PlayStation 4, Xbox One",
+   "release_world": 2016
+  },
+  {
+   "game_id": 46295,
+   "game_name": "Dark Souls III: The Fire Fades Edition",
+   "game_alias": "Dark Souls III: Game of the Year Edition",
+   "game_type": "game",
+   "comp_main": 122065,
+   "comp_plus": 188280,
+   "comp_100": 336956,
+   "profile_platform": "PC, PlayStation 4, Xbox One",
+   "release_world": 2017
+  },
+  {
+   "game_id": 20857,
+   "game_name": "Dark Souls II: Crown of the Old Iron King",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 14625,
+   "comp_plus": 21110,
+   "comp_100": 27831,
+   "profile_platform": "PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2014
+  },
+  {
+   "game_id": 20046,
+   "game_name": "Dark Souls II: Crown of the Sunken King",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 16007,
+   "comp_plus": 18783,
+   "comp_100": 20952,
+   "profile_platform": "PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2014
+  },
+  {
+   "game_id": 21410,
+   "game_name": "Dark Souls II: Crown of the Ivory King",
+   "game_alias": "",
+   "game_type": "dlc",
+   "comp_main": 15761,
+   "comp_plus": 19779,
+   "comp_100": 30059,
+   "profile_platform": "PC, PlayStation 3, PlayStation 4, Xbox 360, Xbox One",
+   "release_world": 2014
+  },
+  {
+   "game_id": 75808,
+   "game_name": "Dark Souls III: Cinders",
+   "game_alias": "",
+   "game_type": "mod",
+   "comp_main": 85566,
+   "comp_plus": 99639,
+   "comp_100": 0,
+   "profile_platform": "PC",
+   "release_world": 2019
+  }
+ ]
+}

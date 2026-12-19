@@ -1,10 +1,10 @@
-import { getGameInfoAndUserProgress, getUserCompletionProgress, getUserRecentlyPlayedGames, getUserWantToPlayList } from "@/src/api/retroachievements";
+import { getGameHashes, getGameInfoAndUserProgress, getUserCompletionProgress, getUserRecentlyPlayedGames, getUserWantToPlayList } from "@/src/api/retroachievements";
 import {
     countWantToPlay, deleteRaGamesNotPresent, getAllRaGames, getRaGame,
     saveRaGameInfo, saveRaProgressBatch, saveRaRecentlyPlayed, saveWantToPlay,
 } from "@/src/database/raDb";
 import { useLanguage } from "@/src/i18n/LanguageContext";
-import { toAchievements, toDetails, toWantToPlayRows } from "./adapter";
+import { toAchievements, toDetails, toHashes, toWantToPlayRows } from "./adapter";
 import { showToast } from "@/src/utils/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -144,11 +144,17 @@ export default function useRaLibrary(account) {
         const gen = genRef.current;
         showToast(tr("gameRefreshing"), "info");
         try {
-            const info = await getGameInfoAndUserProgress(ulid, gameId);
+            // toque longo = o único momento em que os arquivos compatíveis são
+            // buscados de novo; se falharem, ficam os já salvos
+            const [info, hashes] = await Promise.all([
+                getGameInfoAndUserProgress(ulid, gameId),
+                getGameHashes(gameId).then(toHashes)
+                    .catch(async () => (await getRaGame(ulid, gameId))?.details?.hashes),
+            ]);
             if (genRef.current !== gen) return;
             const row = await saveRaGameInfo(ulid, gameId, {
                 achievements: toAchievements(info),
-                details: toDetails(info),
+                details: { ...toDetails(info), hashes },
                 info,
             });
             if (genRef.current !== gen) return;

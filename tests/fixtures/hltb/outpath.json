@@ -1,0 +1,27 @@
+{
+ "count": 2,
+ "data": [
+  {
+   "game_id": 139188,
+   "game_name": "Outpath",
+   "game_alias": "",
+   "game_type": "endless",
+   "comp_main": 67047,
+   "comp_plus": 70223,
+   "comp_100": 102403,
+   "profile_platform": "Nintendo Switch, PC, PlayStation 5, Xbox Series X/S",
+   "release_world": 2023
+  },
+  {
+   "game_id": 119464,
+   "game_name": "Outpath: First Journey",
+   "game_alias": "Outpath Prologue",
+   "game_type": "endless",
+   "comp_main": 6771,
+   "comp_plus": 12960,
+   "comp_100": 14117,
+   "profile_platform": "PC",
+   "release_world": 2022
+  }
+ ]
+}

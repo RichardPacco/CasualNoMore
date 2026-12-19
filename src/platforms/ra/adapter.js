@@ -164,6 +164,23 @@ export function toAchievements(info) {
         .sort((a, b) => a.order - b.order || a.id - b.id);
 }
 
+/**
+ * Arquivos compatíveis (GetGameHashes) no formato do app:
+ * [{ name, md5, labels: ["redump", ...], patchUrl }]. Resposta sem a lista
+ * lança erro (conta como falha: nada é gravado por cima do que já havia).
+ */
+export function toHashes(response) {
+    if (!Array.isArray(response?.Results)) throw new Error("GetGameHashes sem Results");
+    return response.Results
+        .map(h => ({
+            name: String(h?.Name ?? "").trim(),
+            md5: String(h?.MD5 ?? "").trim().toLowerCase(),
+            labels: Array.isArray(h?.Labels) ? [...new Set(h.Labels.map(String).filter(Boolean))] : [],
+            patchUrl: typeof h?.PatchUrl === "string" && /^https?:\/\//i.test(h.PatchUrl) ? h.PatchUrl : null,
+        }))
+        .filter(h => h.md5 || h.name);
+}
+
 /** Informações do jogo (aba Detalhes) a partir de GetGameInfoAndUserProgress. */
 export function toDetails(info) {
     if (!info) return null;

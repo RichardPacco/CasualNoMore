@@ -3,8 +3,11 @@ import { Animated, Easing, StyleSheet, View } from "react-native";
 import { COLORS } from "@/src/theme/colors";
 import { withAlpha } from "@/src/theme/theme";
 
-// espera antes de começar a encher (ms)
-const START_MS = 120;
+// espera antes de começar a encher (ms): um toque normal dura menos que
+// isso, então só quem está segurando vê o fundo encher
+const START_MS = 250;
+// tempo do toque longo (ms): o fundo enche entre START_MS e este
+const HOLD_MS = 500;
 
 /**
  * Efeito de segurar: enquanto o dedo fica no card, um fundo na cor de
@@ -16,7 +19,7 @@ const START_MS = 120;
  * por baixo do conteúdo). `frame`: posição e cantos da camada (padrão: o
  * card inteiro, cantos retos). Sem `onLongPress`, não faz nada.
  */
-export default function useHoldFill(onLongPress, { delay = 400, frame } = {}) {
+export default function useHoldFill(onLongPress, { delay = HOLD_MS, frame } = {}) {
     const hold = useRef(new Animated.Value(0)).current;
     const flash = useRef(new Animated.Value(0)).current;
     // o enchimento em andamento: soltar durante a espera tem que cancelar
@@ -38,7 +41,7 @@ export default function useHoldFill(onLongPress, { delay = 400, frame } = {}) {
         },
         onPressOut: () => {
             filling.current?.stop();
-            Animated.timing(hold, { toValue: 0, duration: 180, useNativeDriver: true }).start();
+            Animated.timing(hold, { toValue: 0, duration: 150, useNativeDriver: true }).start();
         },
         onLongPress: (e) => {
             Animated.sequence([

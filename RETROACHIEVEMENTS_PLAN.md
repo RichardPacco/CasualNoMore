@@ -626,12 +626,13 @@ Feito (v6.0.0):
 #### Ajustes da v6.5.1 ✅
 - ✅ Modo escuro do celular não escurece mais as cores do app: plugin `withNoForceDark` grava `android:forceDarkAllowed=false` no tema (Xiaomi/HyperOS e "forçar modo escuro" escureciam tudo)
 
-#### Tempos do HowLongToBeat ✅
+#### Tempos do HowLongToBeat ✅ (v7.0.0)
 - ✅ Aba Detalhes (Steam e RA) mostra "Tempo para zerar · HowLongToBeat" (história, história + extras, 100%) antes de "Informações"; o link para o site só aparece sem tempos. Runbook em `docs/HLTB_RUNBOOK.md`
 - ✅ Busca pelo navegador escondido (`HltbBridge`, WebView 1×1 que resolve o desafio do site), escolha rígida do jogo (`hltbMatch`), cada jogo buscado uma vez e salvo em `hltb_times` (inclusive "não achou"); falha não grava e mantém o link
 
-#### Arquivos compatíveis (RA) ✅
+#### Arquivos compatíveis (RA) ✅ (v7.0.0)
 - ✅ Aba Detalhes do RA lista as ROMs que o set aceita (GetGameHashes): nome, etiquetas (redump, nointro...), MD5 e o link do patch quando existe (`GameFiles`). Salvo dentro de `details.hashes`; buscado uma vez por jogo e de novo só no toque longo da biblioteca. Filtro por tipo de conquista fica só em "Perdíveis" (decisão)
+- ✅ Segurar o card: o fundo só começa a encher depois de 250 ms e o toque longo dispara em 500 ms (toques curtos não enchem mais) (v7.0.0)
 
 ## 6. Textos novos (i18n)
 

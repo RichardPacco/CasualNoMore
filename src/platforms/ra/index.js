@@ -23,13 +23,13 @@ const ra = {
 
     /**
      * Biblioteca: filtros e ordenações que fazem sentido no RA (sem tempo de
-     * jogo: todo jogo da lista já foi jogado), sem turbo (a sincronização é
-     * uma chamada paginada) e com filtro de console e hacks/subsets.
+     * jogo: todo jogo da lista já foi jogado), sem velocidade de download
+     * (a sincronização é uma chamada paginada) e com filtro de console e hacks/subsets.
      */
     library: {
         filters: ["all", "progress", "withAchievements", "withoutAchievements", "completed", "notCompleted", "pinned"],
         sorts: ["recentPlaytime", "name", "progress"],
-        hasTurbo: false,
+        hasDownloadSpeed: false,
         hasConsoleFilter: true,
     },
 };

@@ -10,7 +10,9 @@ import { AuthContext } from "@/src/context/AuthContext";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { isLightScheme, themedStyles } from "@/src/theme/theme";
+import { onThrottled } from "@/src/utils/downloadSpeed";
 import { getOverlayOpen, subscribeOverlay } from "@/src/utils/overlayBar";
+import { showToast } from "@/src/utils/toast";
 
 // Ícones de cada aba: [ativo, inativo]
 const TAB_ICONS = {
@@ -91,6 +93,9 @@ export default function TabsLayout() {
     useEffect(() => {
         Promise.resolve(NavigationBar.setButtonStyleAsync(isLightScheme() ? "dark" : "light")).catch(() => { });
     }, []);
+
+    // a Steam respondeu 429: a velocidade de download voltou para o normal
+    useEffect(() => onThrottled(() => showToast(t("speedThrottled"), "warning")), [t]);
 
     return (
         <View style={{ flex: 1, backgroundColor: COLORS.bg }}>

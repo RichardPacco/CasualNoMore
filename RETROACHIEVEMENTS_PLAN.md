@@ -639,6 +639,10 @@ Feito (v6.0.0):
 - ✅ Toque longo na biblioteca também busca de novo os tempos do HowLongToBeat, por cima do salvo (inclusive "não achou")
 - ✅ Descrição da loja memorizada (`StoreDescription`): o RenderHTML não refaz o motor a cada redesenho da aba Detalhes
 
+#### Velocidade de download da Steam ✅
+- ✅ Velocidade de download da Steam no botão do card de sincronização (no lugar do Turbo; cada toque troca Normal → Turbo → Ilimitada, e a escolha fica salva; `src/utils/downloadSpeed.js`): 5, 20 ou 64 jogos ao mesmo tempo, em fila contínua (`src/utils/pool.js`); 429 da Steam espera, tenta de novo e volta para o normal com aviso. Plugin `withOkHttpConcurrency` com até 64 requisições por servidor (só no APK; no Expo Go o Android fica em 5 e os três modos medem quase igual). Medido no APK, 1007 jogos, sem nenhum 429: Normal 97 s, Turbo 27 s, Ilimitada 16 s
+  - Fora: o "Quero jogar" (RA). A documentação do RA diz só "Rate limiting is enabled", sem número. Medido: ~2,5 jogos/s tanto com 1 quanto com 2 ao mesmo tempo (o limite é por janela de tempo), então lá passou a ser 1 por vez; e um 429 manda o jogo para o fim da fila em vez de contar como falha de conexão
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

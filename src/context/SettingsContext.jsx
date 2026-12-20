@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { setDownloadSpeed } from "@/src/utils/downloadSpeed";
 import { setInAppBrowser } from "@/src/utils/openLink";
 
 const SETTINGS_KEY = "@settings";
@@ -12,6 +13,8 @@ const SETTINGS_KEY = "@settings";
  * - inAppBrowser: abrir links dentro do app; desligado, no navegador do
  *   celular. Links da Steam sempre vão para o app da Steam
  * - progressBars: barra de progresso nos jogos da biblioteca (lista e grade)
+ * - downloadSpeed: "normal" | "turbo" | "unlimited", quantos jogos ao mesmo
+ *   tempo na sincronização da Steam (src/utils/downloadSpeed.js)
  */
 export const DEFAULT_SETTINGS = {
     hideHacks: true,
@@ -19,6 +22,7 @@ export const DEFAULT_SETTINGS = {
     keepAwake: false,
     inAppBrowser: true,
     progressBars: false,
+    downloadSpeed: "normal",
 };
 
 // Identifica o pedido de "tela ligada" deste app no expo-keep-awake
@@ -62,6 +66,9 @@ export function SettingsProvider({ children }) {
 
     // Links: o openLink (fora do React) lê a preferência daqui
     useEffect(() => setInAppBrowser(settings.inAppBrowser), [settings.inAppBrowser]);
+
+    // Velocidade de download: a API da Steam e a sincronização (fora do React) leem daqui
+    useEffect(() => setDownloadSpeed(settings.downloadSpeed), [settings.downloadSpeed]);
 
     const value = useMemo(() => ({ settings, updateSettings }), [settings, updateSettings]);
     return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

@@ -27,11 +27,11 @@ const steam = {
         headerUri(row?.appid, true),
     ].filter(Boolean))],
 
-    /** Biblioteca: todos os filtros e ordenações, com turbo na sincronização. */
+    /** Biblioteca: todos os filtros e ordenações, com velocidade de download na sincronização. */
     library: {
         filters: ["all", "progress", "played", "neverPlayed", "withAchievements", "withoutAchievements", "completed", "notCompleted", "pinned"],
         sorts: ["recentPlaytime", "totalPlaytime", "name", "progress"],
-        hasTurbo: true,
+        hasDownloadSpeed: true,
         hasConsoleFilter: false,
     },
 };

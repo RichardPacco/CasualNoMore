@@ -14,8 +14,6 @@ import { getRaGameStats, saveRaGameStats } from "@/src/database/raDb";
  * Cada jogo é salvo assim que chega: parar ou fechar o app não perde nada.
  */
 
-// Menos que as 3 vagas da fila da API, para sobrar uma para abrir jogos
-const WORKERS = 2;
 // Falhas seguidas que encerram a busca (API fora do ar)
 const MAX_FAILURES = 5;
 // Intervalo mínimo entre atualizações da tela durante a busca: o andamento é
@@ -80,7 +78,7 @@ export function resetGameStats() {
 export async function fetchGameStats(gameIds) {
     if (current) return;
     const controller = new AbortController();
-    let stats = null, queue = [], next = 0, done = 0, failures = 0, lastProgress = 0, lastStats = Date.now();
+    let stats = null, queue = [], total = 0, done = 0, failures = 0, lastProgress = 0, lastStats = Date.now();
 
     /** Encerra esta busca: `error` undefined = chegou ao fim; null = Parar. */
     const run = {
@@ -90,7 +88,7 @@ export async function fetchGameStats(gameIds) {
             controller.abort();
             setState({
                 ...(stats && { stats }),
-                running: false, done, total: queue.length, error: error ?? null,
+                running: false, done, total, error: error ?? null,
                 halts: state.halts + (error === undefined ? 0 : 1),
             });
         },
@@ -105,11 +103,12 @@ export async function fetchGameStats(gameIds) {
     run.stats = stats;
     const age = (id) => stats.get(id)?.syncedAt ?? 0;
     queue = [...gameIds].sort((a, b) => age(a) - age(b));
+    total = queue.length;
     const publish = () => {
         const now = Date.now();
         if (now - lastProgress < PROGRESS_MS) return;
         lastProgress = now;
-        const patch = { done, total: queue.length };
+        const patch = { done, total };
         if (now - lastStats >= STATS_MS) {
             lastStats = now;
             patch.stats = new Map(stats);
@@ -118,27 +117,40 @@ export async function fetchGameStats(gameIds) {
     };
     publish();
 
-    const worker = async () => {
-        while (next < queue.length && current === run) {
-            const id = queue[next++];
-            try {
-                const gameStats = { ...(await getGameProgression(id, { signal: controller.signal })), syncedAt: Date.now() };
-                if (current !== run) return;
-                await saveRaGameStats(id, gameStats);
-                stats.set(id, gameStats);
-                failures = 0;
-                done++;
-                if (current === run) publish();
-            } catch (err) {
-                if (current !== run) return; // cancelada
-                console.warn("[gameStats] falhou", id, err?.message);
-                failures++;
-                if (err?.status === 401) run.stop("key");
-                else if (err?.status === 0 || failures >= MAX_FAILURES) run.stop("connection");
+    // jogos que já voltaram para o fim da fila por causa de um 429
+    const retried = new Set();
+    const fetchOne = async (id) => {
+        try {
+            const gameStats = { ...(await getGameProgression(id, { signal: controller.signal })), syncedAt: Date.now() };
+            if (current !== run) return;
+            await saveRaGameStats(id, gameStats);
+            stats.set(id, gameStats);
+            failures = 0;
+            done++;
+            if (current === run) publish();
+        } catch (err) {
+            if (current !== run) return; // cancelada
+            console.warn("[gameStats] falhou", id, err?.message);
+            // muitas requisições (mesmo depois das novas tentativas da API):
+            // nunca é falha de conexão. O jogo tenta de novo no fim da fila,
+            // uma vez; se falhar de novo, fica sem dados até a próxima visita
+            if (err?.status === 429) {
+                if (!retried.has(id)) {
+                    retried.add(id);
+                    queue.push(id);
+                }
+                return;
             }
+            failures++;
+            if (err?.status === 401) run.stop("key");
+            else if (err?.status === 0 || failures >= MAX_FAILURES) run.stop("connection");
         }
     };
-    await Promise.all(Array.from({ length: WORKERS }, worker));
+    // Um jogo por vez. O RA limita requisições por janela de tempo (sem número
+    // publicado): medido, ~2,5 jogos/s tanto com 1 quanto com 2 ao mesmo tempo,
+    // e com 2 vêm mais 429. Assim sobram 2 das 3 vagas da fila da API para
+    // abrir jogos durante a busca. Um 429 pode pôr jogos no fim da fila
+    for (let i = 0; i < queue.length && current === run; i++) await fetchOne(queue[i]);
 
     // um jogo novo que falhou fica sem dados e é buscado na próxima entrada
     run.stop();

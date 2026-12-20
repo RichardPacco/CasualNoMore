@@ -15,7 +15,7 @@ const NON_GAME_CONSOLES = new Set([100, 101]);
  * Biblioteca do RetroAchievements: mostra o que está no banco e sincroniza
  * com o RA. Diferente da Steam, a biblioteca inteira (com o progresso de cada
  * jogo) vem em 1 a 3 chamadas (GetUserCompletionProgress, 500 jogos por
- * página), então não há fila por jogo nem turbo. Depois busca os 50 jogos
+ * página), então não há fila por jogo nem velocidade de download. Depois busca os 50 jogos
  * jogados mais recentemente para saber quando cada um foi jogado.
  * As conquistas de cada jogo são buscadas ao abrir o jogo (etapa 3).
  *

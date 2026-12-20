@@ -61,13 +61,13 @@ function setup({ saved = [], api = async () => ({ players: 1 }), save = async ()
 }
 const savedGames = (n) => range(n).map(id => [id, { syncedAt: 1 }]);
 
-test("ao entrar, busca só os jogos sem dados, no máximo 2 ao mesmo tempo", async () => {
+test("ao entrar, busca só os jogos sem dados, um por vez", async () => {
     const env = setup({ saved: savedGames(2) });
     env.enter(range(6));
     await env.untilCalls(1);
     await env.untilIdle();
     assert.deepEqual([...env.calls].sort(), [3, 4, 5, 6]);
-    assert.equal(env.maxInFlight, 2);
+    assert.equal(env.maxInFlight, 1);
     assert.equal(env.state.stats.size, 6);
     assert.equal(env.state.error, null);
 });
@@ -187,7 +187,7 @@ test("key recusada para na hora; 5 falhas seguidas também, 4 não", async () =>
 test("requisição que nunca responde: Parar libera e a próxima visita busca", async () => {
     const env = setup({ api: () => new Promise(() => { }) });
     const visit = env.enter(range(5));
-    await env.untilCalls(2);
+    await env.untilCalls(1);
     env.stopGameStats();
     await sleep(10);
     assert.equal(env.state.running, false);
@@ -278,4 +278,32 @@ test("segurar um card durante a busca de todos: o valor novo não volta ao antig
     await all;
     assert.equal(env.state.stats.get(3).players, 300);
     assert.equal(env.state.stats.get(2).players, 200);
+});
+
+test("429 não é falha de conexão: o jogo tenta de novo no fim da fila", async () => {
+    const tried = new Map();
+    const env = setup({
+        api: async (id) => {
+            tried.set(id, (tried.get(id) ?? 0) + 1);
+            if (tried.get(id) === 1) throw apiError(429); // todo jogo leva um 429 na primeira vez
+            return { players: 1 };
+        },
+    });
+    env.enter(range(8));
+    await env.untilCalls(1);
+    await env.untilIdle();
+    assert.equal(env.state.error, null);
+    assert.equal(env.state.stats.size, 8);
+    assert.equal(env.state.total, 8);
+    assert.equal(env.calls.length, 16);
+});
+
+test("429 repetido no fim da fila não vira erro de conexão", async () => {
+    const env = setup({ api: async () => { throw apiError(429); } });
+    env.enter(range(8));
+    await env.untilCalls(1);
+    await env.untilIdle();
+    assert.equal(env.state.error, null); // não para com "sem conexão"
+    assert.equal(env.calls.length, 16); // cada jogo: 1 vez + 1 no fim da fila
+    assert.equal(env.state.stats.size, 0);
 });

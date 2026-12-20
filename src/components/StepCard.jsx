@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { COLORS, FONTS } from "@/src/theme/colors";
-import { themedStyles } from "@/src/theme/theme";
+import { themedStyles, withAlpha } from "@/src/theme/theme";
 
 /**
- * Card de um passo do login. `state`:
- * - "active": passo atual (borda azul, número em azul)
+ * Passo do login, no estilo das listas do app (sem cartão): número, título em
+ * caixa alta e o conteúdo, com uma divisória embaixo. `state`:
+ * - "active": passo atual (número na cor de destaque)
  * - "done": concluído (número vira check verde)
  * - "locked": ainda não liberado (apagado)
  */
@@ -13,28 +14,22 @@ export default function StepCard({ number, title, state, children }) {
     const active = state === "active";
     const done = state === "done";
     return (
-        <View
-            style={[
-                styles.stepCard,
-                { borderColor: active ? COLORS.accent : COLORS.borderSubtle, opacity: state === "locked" ? 0.6 : 1 },
-            ]}
-        >
-            <View style={styles.stepHeader}>
+        <View style={[styles.step, state === "locked" && { opacity: 0.5 }]}>
+            <View style={styles.header}>
                 <View
                     style={[
-                        styles.stepBadge,
-                        { backgroundColor: active ? COLORS.accent : done ? "rgba(74, 222, 128, 0.16)" : COLORS.border },
+                        styles.badge,
+                        active && { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
+                        done && { backgroundColor: withAlpha(COLORS.success, 0.16), borderColor: "transparent" },
                     ]}
                 >
                     {done ? (
-                        <Ionicons name="checkmark" size={16} color={COLORS.success} />
+                        <Ionicons name="checkmark" size={14} color={COLORS.success} />
                     ) : (
-                        <Text style={[styles.stepNumber, { color: active ? COLORS.onAccent : COLORS.textSoft }]}>
-                            {number}
-                        </Text>
+                        <Text style={[styles.number, { color: active ? COLORS.onAccent : COLORS.textMuted }]}>{number}</Text>
                     )}
                 </View>
-                <Text style={styles.stepTitle} numberOfLines={1}>{title}</Text>
+                <Text style={[styles.title, active && { color: COLORS.text }]} numberOfLines={1}>{title}</Text>
             </View>
             {children}
         </View>
@@ -42,15 +37,24 @@ export default function StepCard({ number, title, state, children }) {
 }
 
 const styles = themedStyles(() => ({
-    stepCard: {
-        padding: 16,
-        borderRadius: 20,
-        backgroundColor: COLORS.surface,
+    step: { paddingVertical: 18, gap: 12, borderBottomWidth: 1, borderBottomColor: COLORS.borderSubtle },
+    header: { flexDirection: "row", alignItems: "center", gap: 10 },
+    badge: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
         borderWidth: 1,
-        gap: 12,
+        borderColor: COLORS.border,
+        alignItems: "center",
+        justifyContent: "center",
     },
-    stepHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
-    stepBadge: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-    stepNumber: { fontFamily: FONTS.bodySemibold, fontSize: 14 },
-    stepTitle: { flex: 1, fontFamily: FONTS.bodySemibold, fontSize: 16, color: COLORS.text },
+    number: { fontFamily: FONTS.bodySemibold, fontSize: 12 },
+    title: {
+        flex: 1,
+        fontFamily: FONTS.bodySemibold,
+        fontSize: 12,
+        letterSpacing: 1.2,
+        textTransform: "uppercase",
+        color: COLORS.textMuted,
+    },
 }));

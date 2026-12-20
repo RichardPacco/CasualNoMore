@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { openLink } from "@/src/utils/openLink";
 import { useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, StyleSheet, Text, View } from "react-native";
+import KeyTutorialSheet from "@/src/components/login/KeyTutorialSheet";
 import RemoveAccountModal from "@/src/components/RemoveAccountModal";
 import StepCard from "@/src/components/StepCard";
 import { AppText, Button, TextField } from "@/src/components/ui";
@@ -21,7 +21,8 @@ const MAX_ACCOUNT_SLOTS = 3;
 /**
  * Formulário de login de uma plataforma (Steam ou RetroAchievements), igual
  * para as duas (redesign, pranchetas 02 e 03):
- * - modo passos: 1) a API key, salva sozinha quando o formato bate;
+ * - modo passos: 1) a API key, salva sozinha quando o formato bate (com o
+ *   passo a passo para pegá-la num painel, KeyTutorialSheet);
  *   2) a conta, liberada depois da key;
  * - modo contas (key salva + contas salvas): grade para login rápido
  *   (toque entra, toque longo remove), "Entrar com outra conta" e, no fim,
@@ -45,6 +46,8 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
     // conta salva sendo validada no login rápido (mostra o carregamento no cartão dela)
     const [pendingAccountId, setPendingAccountId] = useState(null);
     const [accountToRemove, setAccountToRemove] = useState(null);
+    // painel "Como pego minha chave?"
+    const [tutorialVisible, setTutorialVisible] = useState(false);
     const otherAccountRef = useRef(null);
 
     const setLoading = (v) => {
@@ -66,11 +69,6 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
             }
         });
     }, [platform, ignoreSavedKey]);
-
-    /** Abre a página onde o usuário pega a key. */
-    const openApiKeyPage = () => {
-        openLink(config.getKeyUrl);
-    };
 
     /** Salva a key quando o texto digitado tem o formato de uma key válida. */
     const handleApiKeyChange = async (text) => {
@@ -164,10 +162,10 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
 
     const keyField = (
         <TextField
-            label={t(txt.keyHint)}
             value={keyInput}
             onChangeText={handleApiKeyChange}
-            placeholder={t("loginApiKeyPlaceholder")}
+            placeholder={t(txt.keyHint)}
+            accessibilityLabel={t(txt.keyHint)}
             secureTextEntry={!showApiKey}
             autoCapitalize="none"
             autoCorrect={false}
@@ -195,7 +193,7 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
                         <AppText variant="muted" style={{ fontSize: 14 }}>{t("loginAccountsHint")}</AppText>
                     </View>
 
-                    <View style={styles.accountsGrid}>
+                    <View style={styles.accountsRow}>
                         {accounts.map((acc, index) => (
                             <AccountTile
                                 key={acc.id}
@@ -212,7 +210,7 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
                                 onPress={() => otherAccountRef.current?.focus()}
                                 accessibilityRole="button"
                                 accessibilityLabel={t("loginOtherAccount")}
-                                style={({ pressed }) => [styles.accountTile, styles.addTile, { opacity: pressed ? 0.8 : 1 }]}
+                                style={({ pressed }) => [styles.avatarItem, { opacity: pressed ? 0.8 : 1 }]}
                             >
                                 <View style={styles.addCircle}>
                                     <Ionicons name="add" size={24} color={COLORS.textMuted} />
@@ -223,9 +221,9 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
                     </View>
 
                     <View style={styles.otherAccount}>
+                        <AppText variant="label">{t("loginOtherAccount")}</AppText>
                         <TextField
                             ref={otherAccountRef}
-                            label={t("loginOtherAccount")}
                             value={input}
                             onChangeText={setInput}
                             placeholder={t(txt.idLabel)}
@@ -260,12 +258,14 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
                     ) : (
                         <StepCard number={1} state="active" title={t(txt.stepKeyTitle)}>
                             {keyField}
-                            <Pressable onPress={openApiKeyPage} accessibilityRole="link" style={styles.linkRow}>
-                                <Ionicons name="open-outline" size={18} color={COLORS.accent} />
-                                <Text style={styles.linkText}>{t(txt.getKey)}</Text>
+                            <Pressable
+                                onPress={() => setTutorialVisible(true)}
+                                accessibilityRole="button"
+                                style={({ pressed }) => [styles.tutorialLink, { opacity: pressed ? 0.7 : 1 }]}
+                            >
+                                <Ionicons name="help-circle-outline" size={18} color={COLORS.textSoft} />
+                                <Text style={styles.tutorialLinkText}>{t("keyTutorialLink")}</Text>
                             </Pressable>
-                            {txt.keyHelp && <AppText variant="muted" style={{ fontSize: 12 }}>{t(txt.keyHelp)}</AppText>}
-                            <AppText variant="muted" style={{ fontSize: 12 }}>{t("loginApiKeyPrivacy")}</AppText>
                         </StepCard>
                     )}
 
@@ -273,7 +273,7 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
                     {apiKey ? (
                         <StepCard number={2} state="active" title={t(txt.stepAccountTitle)}>
                             <TextField
-                                label={t(txt.idLabel)}
+                                accessibilityLabel={t(txt.idLabel)}
                                 value={input}
                                 onChangeText={setInput}
                                 placeholder={config.idPlaceholder ?? t(txt.idLabel)}
@@ -283,7 +283,7 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
                                 onSubmitEditing={handleSubmit}
                             />
                             <Button label={t("loginEnter")} onPress={handleSubmit} loading={loading} />
-                            <AppText variant="muted" style={{ fontSize: 12 }}>{t(txt.tip)}</AppText>
+                            <AppText variant="muted" style={styles.help}>{t(txt.tip)}</AppText>
                         </StepCard>
                     ) : (
                         <StepCard number={2} state="locked" title={t(txt.stepAccountTitle)}>
@@ -313,6 +313,9 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
                 </View>
             )}
 
+            {/* Passo a passo para pegar a chave */}
+            <KeyTutorialSheet platform={platform} visible={tutorialVisible} onClose={() => setTutorialVisible(false)} />
+
             {/* Confirmar remoção de conta salva */}
             <RemoveAccountModal
                 visible={!!accountToRemove}
@@ -325,8 +328,9 @@ export default function PlatformLoginForm({ platform, onConnected, ignoreSavedKe
 }
 
 /**
- * Cartão de uma conta salva: avatar (ou iniciais, se não houver), nome e
- * carregamento enquanto o login rápido valida o perfil.
+ * Conta salva: avatar redondo (ou iniciais, se não houver; o primeiro com um
+ * anel na cor de destaque), nome e carregamento enquanto o login rápido valida
+ * o perfil.
  * Toque entra, toque longo pede para remover.
  */
 function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPress }) {
@@ -337,7 +341,7 @@ function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPres
         .join("")
         .slice(0, 2)
         .toUpperCase();
-    // segurar pede para remover: o card enche na cor de destaque até disparar
+    // segurar pede para remover: o item enche na cor de destaque até disparar
     const hold = useHoldFill(onLongPress, { frame: styles.holdFrame });
 
     return (
@@ -348,17 +352,14 @@ function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPres
             accessibilityRole="button"
             accessibilityLabel={account.name}
             accessibilityState={{ busy, disabled }}
-            style={({ pressed }) => [
-                styles.accountTile,
-                { borderColor: highlighted ? COLORS.accent : COLORS.borderSubtle, opacity: pressed ? 0.8 : 1 },
-            ]}
+            style={({ pressed }) => [styles.avatarItem, { opacity: pressed ? 0.8 : 1 }]}
         >
             {hold.fill}
-            <View style={styles.avatarWrap}>
+            <View style={[styles.avatar, highlighted && styles.avatarRing]}>
                 {account.avatar && !avatarFailed ? (
-                    <Image source={{ uri: account.avatar }} onError={() => setAvatarFailed(true)} style={styles.accountAvatar} />
+                    <Image source={{ uri: account.avatar }} onError={() => setAvatarFailed(true)} style={styles.avatarImage} />
                 ) : (
-                    <View style={[styles.accountAvatar, styles.avatarFallback]}>
+                    <View style={[styles.avatarImage, styles.avatarFallback]}>
                         <Text style={styles.avatarInitials}>{initials}</Text>
                     </View>
                 )}
@@ -375,37 +376,28 @@ function AccountTile({ account, highlighted, busy, disabled, onPress, onLongPres
 
 const styles = themedStyles(() => ({
     holdFrame: { borderRadius: 20 },
+    // contas salvas: avatares redondos, sem cartão
+    accountsRow: { flexDirection: "row", gap: 20 },
+    avatarItem: { width: 84, alignItems: "center", gap: 10, paddingVertical: 4 },
+    avatar: { width: 72, height: 72, borderRadius: 36 },
+    avatarRing: { borderWidth: 2, borderColor: COLORS.accent, padding: 3 },
+    avatarImage: { width: "100%", height: "100%", borderRadius: 999 },
     heading: { marginTop: 8, marginBottom: 14, gap: 8 },
-    accountsGrid: { flexDirection: "row", gap: 12 },
-    accountTile: {
-        flex: 1,
-        maxWidth: "33.33%",
-        paddingVertical: 16,
-        paddingHorizontal: 8,
-        borderRadius: 20,
-        borderWidth: 1,
-        backgroundColor: COLORS.surface,
-        alignItems: "center",
-        gap: 10,
-    },
-    addTile: { borderStyle: "dashed", borderColor: COLORS.border, backgroundColor: "transparent" },
     addCircle: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
+        width: 72,
+        height: 72,
+        borderRadius: 36,
         borderWidth: 1,
         borderStyle: "dashed",
         borderColor: COLORS.border,
         alignItems: "center",
         justifyContent: "center",
     },
-    avatarWrap: { width: 64, height: 64 },
-    accountAvatar: { width: 64, height: 64, borderRadius: 32 },
     avatarFallback: { backgroundColor: COLORS.surface2, alignItems: "center", justifyContent: "center" },
     avatarInitials: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.text },
     avatarBusy: {
         ...StyleSheet.absoluteFillObject,
-        borderRadius: 32,
+        borderRadius: 999,
         backgroundColor: withAlpha(COLORS.bg, 0.6),
         alignItems: "center",
         justifyContent: "center",
@@ -416,17 +408,14 @@ const styles = themedStyles(() => ({
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        paddingLeft: 14,
-        paddingRight: 10,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
+        borderTopWidth: 1,
+        borderTopColor: COLORS.borderSubtle,
     },
     keyCardText: { flex: 1, fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.text },
     eyeButton: { width: 44, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
-    linkRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" },
-    linkText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.accent },
+    help: { fontSize: 12, lineHeight: 18 },
+    tutorialLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
+    tutorialLinkText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.textSoft },
     inlineDanger: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
     inlineDangerText: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.danger },
 }));

@@ -4,14 +4,10 @@ import useStaleGuard from "@/src/hooks/useStaleGuard";
 import { getLanguageStore } from "@/src/i18n/langStore";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { computeProgress, fetchAndMergeAchievements } from "@/src/utils/achievements";
+import { downloadLimit } from "@/src/utils/downloadSpeed";
+import { runPool } from "@/src/utils/pool";
 import { showToast } from "@/src/utils/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-// Jogos enriquecidos ao mesmo tempo na sincronização (cada um faz ~4 chamadas
-// à Steam). O turbo não trata erro 429: se a Steam limitar, os jogos que
-// falharem ficam pendentes e são buscados de novo na próxima sincronização.
-const CONCURRENCY_NORMAL = 5;
-const CONCURRENCY_TURBO = 20;
 
 // A cada quantos jogos a lista é re-renderizada e gravada durante a carga
 const UI_BATCH = 10;
@@ -32,15 +28,6 @@ export default function useSteamLibrary(steamId) {
     const [loading, setLoading] = useState(!!steamId);
     const [progress, setProgress] = useState({ current: 0, total: 0 });
     const [refreshingRecent, setRefreshingRecent] = useState(false);
-
-    // Turbo: mais jogos ao mesmo tempo na sincronização. O state é para o
-    // botão; o ref é lido pelo laço de carga a cada rodada.
-    const [turbo, setTurbo] = useState(false);
-    const turboRef = useRef(false);
-    const toggleTurbo = useCallback(() => {
-        turboRef.current = !turboRef.current;
-        setTurbo(turboRef.current);
-    }, []);
 
     // geração da carga atual: quando uma nova carga começa (ou o componente
     // desmonta), o número muda e execuções antigas param de escrever na UI/DB.
@@ -320,63 +307,64 @@ export default function useSteamLibrary(steamId) {
             if (loadGenRef.current !== gen) return false;
             const freshGames = sortedFresh.map(g => ({ ...g, ...assets.get(g.appid) }));
 
-            // Enriquecimento em paralelo (poucos por vez para não estourar a API)
-            // e atualização da UI + persistência em lotes (reduz re-renders e I/O).
+            // Enriquecimento em fila contínua (quantos ao mesmo tempo depende da
+            // velocidade de download, lida a cada vaga: mudar no meio da
+            // sincronização vale na hora) e atualização da UI +
+            // persistência em lotes (reduz re-renders e I/O).
+            const stale = () => loadGenRef.current !== gen;
             let batchToSave = [];
-            let updatedAny = false;
+            let finished = 0;
+            let lastProgress = 0;
+            // gravações em sequência, uma por lote
+            let saving = Promise.resolve();
+            const flush = () => {
+                const batch = batchToSave;
+                batchToSave = [];
+                setGames([...gamesList]);
+                // a carga pode ter sido cancelada (sair, limpar) enquanto o lote esperava
+                saving = saving.then(() => (stale() ? null : saveGamesBatch(steamId, batch)))
+                    .catch(err => console.error("[SteamLibrary] gravação do lote falhou", err));
+            };
 
-            for (let i = 0; i < freshGames.length;) {
-                if (loadGenRef.current !== gen) return false;
+            await runPool(freshGames, async (baseGame) => {
+                const idx = gameMap.get(baseGame.appid);
+                const cachedEntry = idx !== undefined ? gamesList[idx] : null;
+                const enriched = await enrichGame(baseGame, cachedEntry);
+                if (stale()) return;
+                finished++;
 
-                // Quantos jogos ao mesmo tempo: lido a cada rodada, então
-                // ligar/desligar o turbo vale na hora, no meio da sincronização.
-                const step = turboRef.current ? CONCURRENCY_TURBO : CONCURRENCY_NORMAL;
-                const next = i + step;
-                const chunk = freshGames.slice(i, next);
-                const enrichedChunk = await Promise.all(chunk.map(baseGame => {
-                    const idx = gameMap.get(baseGame.appid);
-                    const cachedEntry = idx !== undefined ? gamesList[idx] : null;
-                    return enrichGame(baseGame, cachedEntry);
-                }));
-                if (loadGenRef.current !== gen) return false;
-
-                for (const enriched of enrichedChunk) {
-                    const idx = gameMap.get(enriched.appid);
-
-                    if (idx !== undefined) {
-                        const prev = gamesList[idx];
-                        const changed = prev.playtime_forever !== enriched.playtime_forever
-                            || prev.playtime_2weeks !== enriched.playtime_2weeks
-                            || !!prev.playtimeHidden !== !!enriched.playtimeHidden
-                            || prev.schemaStatus !== enriched.schemaStatus
-                            || prev.achievementsStatus !== enriched.achievementsStatus
-                            || prev.detailsStatus !== enriched.detailsStatus
-                            || prev.lang !== enriched.lang
-                            || prev.capsuleUrl !== enriched.capsuleUrl
-                            || prev.headerUrl !== enriched.headerUrl;
-                        if (!changed) continue;
-                        gamesList[idx] = enriched;
-                    } else {
-                        gameMap.set(enriched.appid, gamesList.length);
-                        gamesList.push(enriched);
-                    }
-
-                    updatedAny = true;
-                    batchToSave.push(enriched);
+                const at = gameMap.get(enriched.appid);
+                let changed = true;
+                if (at !== undefined) {
+                    const prev = gamesList[at];
+                    changed = prev.playtime_forever !== enriched.playtime_forever
+                        || prev.playtime_2weeks !== enriched.playtime_2weeks
+                        || !!prev.playtimeHidden !== !!enriched.playtimeHidden
+                        || prev.schemaStatus !== enriched.schemaStatus
+                        || prev.achievementsStatus !== enriched.achievementsStatus
+                        || prev.detailsStatus !== enriched.detailsStatus
+                        || prev.lang !== enriched.lang
+                        || prev.capsuleUrl !== enriched.capsuleUrl
+                        || prev.headerUrl !== enriched.headerUrl;
+                    if (changed) gamesList[at] = enriched;
+                } else {
+                    gameMap.set(enriched.appid, gamesList.length);
+                    gamesList.push(enriched);
                 }
+                if (changed) batchToSave.push(enriched);
 
-                setProgress({ current: Math.min(next, total), total });
-
-                // Atualiza a lista e persiste em lotes, não a cada jogo
-                if (updatedAny && (batchToSave.length >= UI_BATCH || next >= freshGames.length)) {
-                    setGames([...gamesList]);
-                    await saveGamesBatch(steamId, batchToSave);
-                    batchToSave = [];
+                // andamento a cada 10 jogos (com muitos ao mesmo tempo, um
+                // render por jogo pesaria) e a lista quando o lote enche
+                if (finished - lastProgress >= UI_BATCH || finished === freshGames.length) {
+                    lastProgress = finished;
+                    setProgress({ current: finished, total });
                 }
+                if (batchToSave.length >= UI_BATCH) flush();
+            }, { limit: downloadLimit, isCancelled: stale });
+            if (stale()) return false;
 
-                i = next;
-            }
-
+            if (batchToSave.length > 0) flush();
+            await saving;
             if (loadGenRef.current !== gen) return false;
 
             // 3️⃣ Remove do cache (e da tela) os jogos que saíram da biblioteca.
@@ -445,8 +433,6 @@ export default function useSteamLibrary(steamId) {
         progress,
         syncing: progress.current < progress.total,
         refreshingRecent,
-        turbo,
-        toggleTurbo,
         reload: syncAll,
         refreshGame,
         reloadGame,

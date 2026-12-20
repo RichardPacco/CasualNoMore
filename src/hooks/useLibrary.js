@@ -103,8 +103,6 @@ export default function useLibrary() {
         progress: isRa ? null : steam.progress,
         refreshingRecent: isRa ? false : steam.refreshingRecent,
         error: isRa ? ra.error : false,
-        turbo: steam.turbo,
-        toggleTurbo: steam.toggleTurbo,
         reload: isRa ? ra.reload : steam.reload,
         refreshGame,
         reloadGame,

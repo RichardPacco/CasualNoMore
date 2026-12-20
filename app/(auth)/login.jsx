@@ -8,6 +8,8 @@ import AboutModal from "@/src/components/AboutModal";
 import ClearDbModal from "@/src/components/ClearDbModal";
 import LanguageSelector from "@/src/components/LanguageSelector";
 import PlatformLoginForm from "@/src/components/login/PlatformLoginForm";
+import PlatformLogo from "@/src/components/PlatformLogo";
+import UnderlineTabs from "@/src/components/UnderlineTabs";
 import MaintenanceSheet from "@/src/components/MaintenanceSheet";
 import { AppText } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
@@ -218,55 +220,52 @@ export default function Login() {
 }
 
 /**
- * Topo do fluxo de login: as etapas (Steam -> RetroAchievements) com o estado
- * de cada uma (conectada, atual, pulada ou pendente), "Voltar" (da segunda
- * etapa em diante) e "Pular <plataforma>".
+ * Topo do fluxo de login: as etapas (Steam -> RetroAchievements) em abas
+ * sublinhadas, com o estado de cada uma (ícone de conectada ou pulada),
+ * "Voltar" (da segunda etapa em diante) e "Pular <plataforma>". Tocar na aba
+ * anterior volta; na seguinte, pula a atual.
  */
 function PipelineHeader({ step, results, disabled, onBack, onSkip }) {
     const { t } = useLanguage();
     const current = PIPELINE[step];
 
+    // abas sublinhadas como as da biblioteca: o logo da plataforma e, depois
+    // do nome, o estado (conectada ou pulada)
+    const tabs = PIPELINE.map((p) => {
+        const result = results[p.id];
+        return {
+            key: p.id,
+            label: t(p.label),
+            icon: <PlatformLogo platform={p.id} size={18} color={p.id === current.id ? COLORS.text : COLORS.textMuted} />,
+            after: result === "connected" ? <Ionicons name="checkmark-circle" size={16} color={COLORS.success} />
+                : result === "skipped" ? <Ionicons name="remove-circle-outline" size={16} color={COLORS.textMuted} />
+                    : null,
+        };
+    });
+
     return (
-        <View style={styles.pipeline}>
-            <View
-                style={styles.stepsRow}
-                accessibilityRole="progressbar"
-                accessibilityLabel={t("loginStepOf", { current: step + 1, total: PIPELINE.length })}
-            >
-                {PIPELINE.map((p, index) => {
-                    const result = results[p.id];
-                    const active = index === step;
-                    const icon = result === "connected" ? "checkmark-circle"
-                        : result === "skipped" ? "remove-circle-outline"
-                            : active ? "ellipse" : "ellipse-outline";
-                    const color = result === "connected" ? COLORS.success
-                        : active ? COLORS.accent : COLORS.textMuted;
-                    return (
-                        <View key={p.id} style={styles.stepItem}>
-                            {index > 0 && <View style={styles.stepLine} />}
-                            <Ionicons name={icon} size={16} color={color} />
-                            <AppText
-                                variant="muted"
-                                style={[styles.stepLabel, { color: active ? COLORS.text : color }, result === "skipped" && styles.stepSkipped]}
-                            >
-                                {t(p.label)}
-                            </AppText>
-                        </View>
-                    );
-                })}
-            </View>
+        <View style={styles.pipeline} accessibilityLabel={t("loginStepOf", { current: step + 1, total: PIPELINE.length })}>
+            <UnderlineTabs
+                stretch="content"
+                tabs={tabs}
+                value={current.id}
+                onChange={(key) => {
+                    if (disabled) return;
+                    // voltar para a anterior ou pular a atual
+                    if (PIPELINE.findIndex(p => p.id === key) < step) onBack();
+                    else onSkip();
+                }}
+            />
             <View style={styles.pipelineActions}>
                 {step > 0 ? (
                     <Pressable onPress={onBack} disabled={disabled} accessibilityRole="button" style={styles.pipelineLink}>
-                        <Ionicons name="chevron-back" size={16} color={COLORS.textSoft} />
-                        <AppText variant="muted" style={{ color: COLORS.textSoft }}>{t("back")}</AppText>
+                        <Ionicons name="chevron-back" size={16} color={COLORS.textMuted} />
+                        <AppText variant="muted">{t("back")}</AppText>
                     </Pressable>
                 ) : <View />}
                 <Pressable onPress={onSkip} disabled={disabled} accessibilityRole="button" style={styles.pipelineLink}>
-                    <AppText variant="muted" style={{ color: COLORS.accent }}>
-                        {t("loginSkipPlatform", { platform: t(current.label) })}
-                    </AppText>
-                    <Ionicons name="chevron-forward" size={16} color={COLORS.accent} />
+                    <AppText variant="muted">{t("loginSkipPlatform", { platform: t(current.label) })}</AppText>
+                    <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
                 </Pressable>
             </View>
         </View>
@@ -287,12 +286,7 @@ const styles = themedStyles(() => ({
         alignItems: "center",
         justifyContent: "center",
     },
-    pipeline: { gap: 6 },
-    stepsRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    stepItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-    stepLine: { width: 20, height: 1, backgroundColor: COLORS.border },
-    stepLabel: { fontSize: 13 },
-    stepSkipped: { textDecorationLine: "line-through" },
+    pipeline: { gap: 2 },
     pipelineActions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     pipelineLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 },
     aboutButton: { alignSelf: "center", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12 },

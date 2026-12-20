@@ -1,5 +1,5 @@
 import GameCard from "@/src/components/GameCard";
-import { AppText, Button, ProgressBar } from "@/src/components/ui";
+import { AppText, Button } from "@/src/components/ui";
 import LibraryTopBar from "@/src/components/LibraryTopBar";
 import UnderlineTabs from "@/src/components/UnderlineTabs";
 import { ActiveFilters, GameSearchField, SortLine } from "@/src/components/ListControls";
@@ -7,6 +7,8 @@ import PullToRefresh from "@/src/components/PullToRefresh";
 import FilterSortSheet from "@/src/components/FilterSortSheet";
 import RadioSheet from "@/src/components/RadioSheet";
 import ScrollTopButton, { SCROLL_TOP_OFFSET } from "@/src/components/ScrollTopButton";
+import SpeedPill from "@/src/components/SpeedPill";
+import SyncCard from "@/src/components/SyncCard";
 import { RA_SITE_URL } from "@/src/api/retroachievements";
 import { useLibraryCount } from "@/src/context/LibraryCountContext";
 import { useSettings } from "@/src/context/SettingsContext";
@@ -14,13 +16,13 @@ import useLibrary from "@/src/hooks/useLibrary";
 import { getPlatform } from "@/src/platforms";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
-import { themedStyles, withAlpha } from "@/src/theme/theme";
+import { themedStyles } from "@/src/theme/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { FlashList } from "@shopify/flash-list";
 import { compareText } from "@/src/utils/compareText";
 import { openLink } from "@/src/utils/openLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Pressable from "@/src/components/ui/Pressable";
@@ -80,10 +82,10 @@ export default function GameList({ navigation, route }) {
     const { settings, updateSettings } = useSettings();
     const {
         platforms, active, setActive,
-        games, loading, progress, syncing, error, turbo, toggleTurbo,
+        games, loading, progress, syncing, error,
         reload, refreshGame, reloadGame, wantToPlayCount, reloadWantToPlay,
     } = useLibrary();
-    // o que a biblioteca da plataforma ativa oferece (filtros, ordenações, turbo...)
+    // o que a biblioteca da plataforma ativa oferece (filtros, ordenações, velocidade de download...)
     const libraryOptions = getPlatform(active).library;
 
     // ---------- hooks / state ----------
@@ -332,23 +334,9 @@ export default function GameList({ navigation, route }) {
     }, [searchQuery]);
 
     // ---------- UI ----------
-    // Botão turbo dos cards de sincronização: liga/desliga mais jogos ao mesmo
-    // tempo (só na Steam: o RA sincroniza em poucas chamadas)
-    const turboButton = !libraryOptions.hasTurbo ? null : (
-        <Pressable
-            onPress={toggleTurbo}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: turbo }}
-            accessibilityLabel={tr("turboA11y")}
-            hitSlop={{ top: 6, bottom: 6 }}
-            style={({ pressed }) => [styles.turbo, turbo && styles.turboOn, { opacity: pressed ? 0.8 : 1 }]}
-        >
-            <Ionicons name={turbo ? "flash" : "flash-outline"} size={14} color={turbo ? COLORS.gold : COLORS.textSoft} />
-            <AppText variant="muted" style={[styles.turboLabel, { color: turbo ? COLORS.gold : COLORS.textSoft }]}>
-                {tr("turbo")}
-            </AppText>
-        </Pressable>
-    );
+    // Atalho da velocidade de download nos cards de sincronização (só na
+    // Steam: o RA sincroniza em poucas chamadas)
+    const speedPill = libraryOptions.hasDownloadSpeed ? <SpeedPill /> : null;
 
     // Topo: a plataforma; com mais de uma conectada, tocar nela troca para a
     // próxima (com duas, alterna entre elas)
@@ -365,7 +353,6 @@ export default function GameList({ navigation, route }) {
     // linhas-esqueleto no lugar da lista (redesign, prancheta 13).
     if (loading && games.length === 0) {
         // progresso numérico só na Steam; no RA, só o indicador girando
-        const pct = progress?.total ? (progress.current / progress.total) * 100 : 0;
         return (
             <View style={styles.screen}>
                 <View style={[styles.header, { gap: 16 }]}>
@@ -373,23 +360,15 @@ export default function GameList({ navigation, route }) {
                         <LibraryTopBar {...topBarTitle} />
                         <AppText variant="muted">{tr("firstSync")}</AppText>
                     </View>
-                    <View style={styles.syncCard} accessibilityRole="progressbar" accessibilityLabel={tr("syncSearching")}>
-                        <View style={styles.syncTop}>
-                            <AppText variant="itemName" style={{ flex: 1 }}>{tr("syncSearching")}</AppText>
-                            {progress?.total > 0 ? (
-                                <AppText variant="muted" color={COLORS.accent} style={{ fontFamily: FONTS.bodySemibold }}>
-                                    {tr("syncCount", { current: progress.current, total: progress.total })}
-                                </AppText>
-                            ) : (
-                                <ActivityIndicator size="small" color={COLORS.accent} />
-                            )}
-                        </View>
-                        {progress && <ProgressBar value={pct} height={6} />}
-                        <View style={styles.syncTop}>
-                            <AppText variant="muted" style={{ fontSize: 12, flex: 1 }}>{tr("syncHint")}</AppText>
-                            {turboButton}
-                        </View>
-                    </View>
+                    <SyncCard
+                        title={tr("syncSearching")}
+                        status={progress?.total > 0 ? tr("syncCount", { current: progress.current, total: progress.total }) : null}
+                        progress={progress?.total > 0 ? progress.current / progress.total : null}
+                        action={speedPill}
+                    >
+                        {/* a dica fica a sincronização inteira, não só antes da contagem */}
+                        <AppText variant="muted" style={{ fontSize: 12 }}>{tr("syncHint")}</AppText>
+                    </SyncCard>
                     <View style={{ gap: 8 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                         {[0.6, 0.45, 0.7].map((w, i) => (
                             <View key={i} style={styles.skeletonRow}>
@@ -495,20 +474,15 @@ export default function GameList({ navigation, route }) {
                     ListHeaderComponent={
                         <View style={styles.blocks}>
                             {!refreshing && syncing && (
-                                <View style={styles.syncCard} accessibilityRole="progressbar">
-                                    <View style={styles.syncTop}>
-                                        <ActivityIndicator size="small" color={COLORS.accent} />
-                                        <AppText variant="muted" style={{ flex: 1 }}>
-                                            {progress
-                                                ? tr("loadingGames", { current: progress.current, total: progress.total })
-                                                : tr("raSyncing")}
-                                        </AppText>
-                                        {turboButton}
-                                    </View>
-                                    {progress && (
-                                        <ProgressBar value={progress.total ? (progress.current / progress.total) * 100 : 0} />
-                                    )}
-                                </View>
+                                <SyncCard
+                                    title={tr("syncLibrary")}
+                                    // contagem só com o total conhecido (sem "0 de 0"); o RA não tem contagem
+                                    status={progress?.total > 0
+                                        ? tr("syncCount", { current: progress.current, total: progress.total })
+                                        : progress ? null : tr("raSyncing")}
+                                    progress={progress?.total ? progress.current / progress.total : null}
+                                    action={speedPill}
+                                />
                             )}
 
                             {pinnedRows.length > 0 && (
@@ -621,28 +595,6 @@ const styles = themedStyles(() => ({
     listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
     blocks: { gap: 16, paddingBottom: 4 },
     section: { gap: 4 },
-    syncCard: {
-        padding: 14,
-        borderRadius: 16,
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.borderSubtle,
-        gap: 10,
-    },
-    syncTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-    // botão turbo: pílula pequena, dourada quando ligada
-    turbo: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        height: 32,
-        paddingHorizontal: 10,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-    },
-    turboOn: { borderColor: COLORS.gold, backgroundColor: withAlpha(COLORS.gold, 0.12) },
-    turboLabel: { fontFamily: FONTS.bodySemibold, fontSize: 12 },
     helpLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
     skeletonRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, backgroundColor: COLORS.surface },
     skeletonCapsule: { width: 92, height: 34, borderRadius: 8, backgroundColor: COLORS.surface2 },

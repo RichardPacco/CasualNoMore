@@ -1,6 +1,7 @@
 import { getApiKey as getStoredApiKey } from "@/src/config/apiKeyStore";
 import { steamLangCode } from "@/src/i18n/langStore";
 import { storeAssetUrl } from "@/src/utils/cdn";
+import { reportThrottled } from "@/src/utils/downloadSpeed";
 const BASE_URL = "https://api.steampowered.com";
 
 /** Retorna a API key configurada, lançando erro se ausente. */
@@ -12,11 +13,35 @@ function getApiKey() {
     return key;
 }
 
-/** Faz fetch e retorna o JSON, lançando erro em respostas não-OK. */
+// Novas tentativas quando a Steam responde 429 (muitas requisições)
+const MAX_RETRIES = 2;
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Espera antes da nova tentativa: Retry-After do servidor ou 2 s, 4 s. */
+function retryDelay(res, attempt) {
+    const retryAfter = Number(res.headers?.get?.("retry-after"));
+    if (retryAfter > 0) return Math.min(retryAfter, 30) * 1000;
+    return 2000 * 2 ** attempt;
+}
+
+/**
+ * Faz fetch e retorna o JSON, lançando erro em respostas não-OK. Em 429 a
+ * velocidade de download volta para o normal e a chamada é repetida depois
+ * de uma espera.
+ */
 async function fetchJson(url) {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+    for (let attempt = 0; ; attempt++) {
+        const res = await fetch(url);
+        if (res.status === 429) {
+            reportThrottled();
+            if (attempt < MAX_RETRIES) {
+                await sleep(retryDelay(res, attempt));
+                continue;
+            }
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+    }
 }
 
 /** Busca as porcentagens globais de conquistas de um jogo na Steam. */

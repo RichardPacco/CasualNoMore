@@ -4,7 +4,7 @@ import { GameSearchField, SortLine } from "@/src/components/ListControls";
 import RadioSheet from "@/src/components/RadioSheet";
 import PullToRefresh from "@/src/components/PullToRefresh";
 import RaFriends from "@/src/screens/RaFriends";
-import { AppText, ProgressBar } from "@/src/components/ui";
+import { AppText } from "@/src/components/ui";
 import { AuthContext } from "@/src/context/AuthContext";
 import { loadFriend, saveFriendsBatch } from "@/src/database/db";
 import { getPlatform } from "@/src/platforms";
@@ -18,6 +18,7 @@ import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } f
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import Pressable from "@/src/components/ui/Pressable";
 import { FlashList } from "@shopify/flash-list";
+import SyncCard from "@/src/components/SyncCard";
 
 /** Gera uma assinatura (appids ordenados) dos jogos para detectar mudanças na lista. */
 function gamesSignature(games) {
@@ -377,15 +378,12 @@ export default function Friends({ navigation }) {
                         keyboardShouldPersistTaps="handled"
                         ListHeaderComponent={
                             !refreshing && syncing ? (
-                                <View style={styles.syncCard} accessibilityRole="progressbar">
-                                    <View style={styles.syncTop}>
-                                        <ActivityIndicator size="small" color={COLORS.accent} />
-                                        <AppText variant="muted" style={{ flex: 1 }}>
-                                            {tr("loadingFriends", { current: progress.current, total: progress.total })}
-                                        </AppText>
-                                    </View>
-                                    <ProgressBar value={progress.total ? (progress.current / progress.total) * 100 : 0} />
-                                </View>
+                                <SyncCard
+                                    style={{ marginVertical: 8 }}
+                                    title={tr("syncFriends")}
+                                    status={tr("syncCount", { current: progress.current, total: progress.total })}
+                                    progress={progress.total ? progress.current / progress.total : 0}
+                                />
                             ) : null
                         }
                         ListEmptyComponent={
@@ -426,14 +424,6 @@ const styles = themedStyles(() => ({
     center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
     // espaço no fim para a lista não ficar atrás da tab bar flutuante
     listContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 110 },
-    syncCard: {
-        padding: 14,
-        marginVertical: 8,
-        borderRadius: 14,
-        backgroundColor: COLORS.surface,
-        gap: 10,
-    },
-    syncTop: { flexDirection: "row", alignItems: "center", gap: 10 },
     // linha com divisória, como a biblioteca (sem cartão)
     row: {
         minHeight: 70,

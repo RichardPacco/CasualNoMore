@@ -78,6 +78,7 @@ function openApp() {
     const raAdapter = load("src/platforms/ra/adapter.js", {
         "@/src/api/retroachievements": raApi, "@/src/utils/raDate": { parseRaDate: () => null }, "./title": load("src/platforms/ra/title.js"),
     });
+    const downloadSpeed = load("src/utils/downloadSpeed.js");
     const { default: useLibrary } = load("src/hooks/useLibrary.js", {
         "@react-native-async-storage/async-storage": asyncStorage,
         "@/src/context/AuthContext": auth,
@@ -93,6 +94,7 @@ function openApp() {
         "@/src/platforms/steam/useSteamLibrary": load("src/platforms/steam/useSteamLibrary.js", {
             "@/src/api/steam": steamApi, "@/src/database/db": db, "@/src/hooks/useStaleGuard": load("src/hooks/useStaleGuard.js"), "@/src/i18n/langStore": { getLanguageStore: () => "pt" },
             "@/src/i18n/LanguageContext": language, "@/src/utils/achievements": achievements, "@/src/utils/toast": toast,
+            "@/src/utils/downloadSpeed": downloadSpeed, "@/src/utils/pool": load("src/utils/pool.js"),
         }),
     });
 
@@ -113,6 +115,8 @@ function openApp() {
         "@/src/i18n/LanguageContext": language,
         "@/src/theme/colors": { COLORS: {}, FONTS: {} },
         "@/src/utils/overlayBar": load("src/utils/overlayBar.js"),
+        "@/src/utils/downloadSpeed": downloadSpeed,
+        "@/src/utils/toast": toast,
     });
     const Root = () => {
         const [screen, set] = React.useState("/(tabs)");

@@ -648,6 +648,9 @@ Feito (v6.0.0):
 - ✅ Contas salvas em avatares redondos, sem cartão; "Entrar com outra conta" e "Chave salva" no estilo das Configurações
 - ✅ Primeiro login: passos em seções sem caixa (`StepCard`), campo sem título repetido e o link "Como pego minha chave?", que abre o passo a passo de cada plataforma num painel (`KeyTutorialSheet`, com o botão para o site e a nota de privacidade)
 
+#### Card de carregamento padrão ✅
+- ✅ `SyncCard` (indicador girando ou ícone, título, status "X de Y", ação em pílula à direita e barra na cor de destaque) em todos os carregamentos: biblioteca (Steam e RA, inclusive a primeira sincronização), amigos e estatísticas do "Quero jogar" (`GameStatsBar`, com `SyncCardButton` para Parar/Atualizar). Sem "0 de 0" antes do total; a dica da primeira sincronização fica visível o tempo todo
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

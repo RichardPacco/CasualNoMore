@@ -1,25 +1,32 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { Button, Dialog, DialogIcon } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
-import { checkForUpdate, downloadAndInstall, installedVersion, UPDATES_SUPPORTED } from "@/src/utils/appUpdater";
+import { canUpdateSilently, checkForUpdate, downloadAndInstall, installedVersion, onInstallStatus, UPDATES_SUPPORTED } from "@/src/utils/appUpdater";
 import { showToast } from "@/src/utils/toast";
 
 /**
  * Linha "Verificar atualização" das configurações (só no Android):
  * consulta a última release do GitHub; se houver versão nova, abre um diálogo
  * com as novidades e "Baixar e instalar" (com o progresso do download), que
- * termina no instalador do Android. Props: style (estilos da linha).
+ * termina no instalador do Android. Props: style (estilos da linha),
+ * labelStyle; `compact`: só ícone e texto, como o link "Sobre o app" da tela
+ * de login (dá para atualizar sem entrar numa conta).
  */
-export default function AppUpdateRow({ style, labelStyle }) {
+export default function AppUpdateRow({ style, labelStyle, compact = false }) {
     const { t: tr } = useLanguage();
     const [checking, setChecking] = useState(false);
     const [update, setUpdate] = useState(null);
     const [progress, setProgress] = useState(null); // null = sem download
+
+    // o instalador nativo responde depois (a promessa resolve ao enviar): avisa se falhar
+    useEffect(() => onInstallStatus(({ status }) => {
+        if (status === "failure") showToast(tr("updateInstallFailed"), "error");
+    }), [tr]);
 
     if (!UPDATES_SUPPORTED) return null;
 
@@ -32,7 +39,7 @@ export default function AppUpdateRow({ style, labelStyle }) {
             else showToast(tr("updateLatest", { version: result.current }), "success");
         } catch (err) {
             console.warn("[update] verificação falhou", err?.message);
-            showToast(tr("updateCheckFailed"), "error");
+            showToast(tr(err?.status === 403 ? "updateRateLimited" : "updateCheckFailed"), "error");
         } finally {
             setChecking(false);
         }
@@ -63,13 +70,24 @@ export default function AppUpdateRow({ style, labelStyle }) {
                 accessibilityState={{ busy: checking }}
                 style={({ pressed }) => [style, { opacity: pressed ? 0.8 : 1 }]}
             >
-                <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={labelStyle}>{tr("updateCheck")}</Text>
-                    <Text style={styles.version}>{tr("updateInstalled", { version: installedVersion() })}</Text>
-                </View>
-                {checking
-                    ? <ActivityIndicator size="small" color={COLORS.accent} />
-                    : <Ionicons name="cloud-download-outline" size={18} color={COLORS.textMuted} />}
+                {compact ? (
+                    <>
+                        {checking
+                            ? <ActivityIndicator size="small" color={COLORS.textMuted} />
+                            : <Ionicons name="cloud-download-outline" size={16} color={COLORS.textMuted} />}
+                        <Text style={labelStyle}>{tr("updateCheck")}</Text>
+                    </>
+                ) : (
+                    <>
+                        <View style={{ flex: 1, gap: 2 }}>
+                            <Text style={labelStyle}>{tr("updateCheck")}</Text>
+                            <Text style={styles.version}>{tr("updateInstalled", { version: installedVersion() })}</Text>
+                        </View>
+                        {checking
+                            ? <ActivityIndicator size="small" color={COLORS.accent} />
+                            : <Ionicons name="cloud-download-outline" size={18} color={COLORS.textMuted} />}
+                    </>
+                )}
             </Pressable>
 
             <Dialog
@@ -88,7 +106,7 @@ export default function AppUpdateRow({ style, labelStyle }) {
                             <Text style={styles.notes}>{update.notes}</Text>
                         </ScrollView>
                     ) : null}
-                    <Text style={styles.hint}>{tr("updateHint")}</Text>
+                    <Text style={styles.hint}>{tr(canUpdateSilently() ? "updateHintSilent" : "updateHint")}</Text>
                     <View style={{ flexDirection: "row", gap: 10 }}>
                         <Button
                             label={tr("updateLater")}

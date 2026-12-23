@@ -5,6 +5,7 @@ import * as NavigationBar from "expo-navigation-bar";
 import { useContext, useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar, View } from "react-native";
 import AboutModal from "@/src/components/AboutModal";
+import AppUpdateRow from "@/src/components/AppUpdateRow";
 import ClearDbModal from "@/src/components/ClearDbModal";
 import LanguageSelector from "@/src/components/LanguageSelector";
 import PlatformLoginForm from "@/src/components/login/PlatformLoginForm";
@@ -18,8 +19,9 @@ import { AuthContext } from "@/src/context/AuthContext";
 import { clearDB } from "@/src/database/db";
 import { resetGameStats } from "@/src/platforms/ra/gameStats";
 import { DEFAULT_LANGUAGE, useLanguage } from "@/src/i18n/LanguageContext";
-import { COLORS } from "@/src/theme/colors";
+import { COLORS, FONTS } from "@/src/theme/colors";
 import { isLightScheme, themedStyles } from "@/src/theme/theme";
+import { holdAutoInstall } from "@/src/utils/appLeave";
 import { showToast } from "@/src/utils/toast";
 
 // Ordem das plataformas no fluxo de login
@@ -47,6 +49,10 @@ export default function Login() {
     const router = useRouter();
     const params = useLocalSearchParams();
     const { t, setLanguage } = useLanguage();
+
+    // no login o usuário sai para copiar a chave e volta: não instalar a
+    // atualização automática nessas saídas (ver appLeave.js)
+    useEffect(() => holdAutoInstall(), []);
 
     // ícones da barra do sistema: escuros no fundo claro, como nas abas
     useEffect(() => {
@@ -195,10 +201,14 @@ export default function Login() {
                         onLoadingChange={setLoading}
                     />
 
-                    <Pressable onPress={() => setAboutVisible(true)} accessibilityRole="button" style={styles.aboutButton}>
-                        <Ionicons name="information-circle-outline" size={16} color={COLORS.textMuted} />
-                        <AppText variant="muted">{t("aboutApp")}</AppText>
-                    </Pressable>
+                    {/* Rodapé: sobre e atualização (dá para atualizar sem entrar numa conta) */}
+                    <View style={styles.footer}>
+                        <Pressable onPress={() => setAboutVisible(true)} accessibilityRole="button" style={styles.aboutButton}>
+                            <Ionicons name="information-circle-outline" size={16} color={COLORS.textMuted} />
+                            <AppText variant="muted">{t("aboutApp")}</AppText>
+                        </Pressable>
+                        <AppUpdateRow compact style={styles.aboutButton} labelStyle={styles.footerText} />
+                    </View>
                 </ScrollView>
             </KeyboardAvoidingView>
 
@@ -289,5 +299,7 @@ const styles = themedStyles(() => ({
     pipeline: { gap: 2 },
     pipelineActions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     pipelineLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 },
-    aboutButton: { alignSelf: "center", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12 },
+    footer: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
+    aboutButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12 },
+    footerText: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textMuted },
 }));

@@ -1,17 +1,29 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Application from "expo-application";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as FileSystem from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import { Platform } from "react-native";
+import ApkInstaller from "@/modules/apk-installer";
 
 /**
  * Atualização do app pelas releases do GitHub (Android).
  *
  * O workflow .github/workflows/release.yml publica, a cada tag "vX.Y.Z", uma
  * release com o APK assinado. Aqui o app consulta a última release, compara a
- * versão com a instalada, baixa o APK e abre o instalador do Android. O
- * Android sempre pede confirmação (não existe atualização silenciosa) e, na
- * primeira vez, pede para liberar "instalar apps desconhecidos" para o app.
+ * versão com a instalada, baixa o APK e instala.
+ *
+ * Instalação: pelo módulo nativo ApkInstaller (modules/apk-installer), que usa
+ * o PackageInstaller do Android. A primeira atualização feita assim ainda pede
+ * confirmação (e, se for o caso, liberar "instalar apps desconhecidos"); a
+ * partir daí o app é o próprio instalador e, no Android 12+, as seguintes
+ * passam sem confirmação (useAutoUpdate baixa sozinho e instala quando o
+ * usuário sai do app, ver appLeave.js). Sem o módulo (Expo Go), abre o
+ * instalador comum.
+ *
+ * Um download por vez (o automático e o do botão dividem o mesmo), o APK já
+ * baixado é reaproveitado e uma versão que falhou ao instalar não é baixada de
+ * novo sozinha (o botão ainda tenta).
  * A atualização só instala se o APK novo tiver a mesma assinatura do
  * instalado (ver plugins/withReleaseSigning.js).
  */
@@ -53,7 +65,7 @@ export async function checkForUpdate() {
     const current = installedVersion();
     const res = await fetch(LATEST_RELEASE_URL, { headers: { Accept: "application/vnd.github+json" } });
     if (res.status === 404) return { available: false, current, version: current };
-    if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`GitHub HTTP ${res.status}`), { status: res.status });
 
     const release = await res.json();
     const version = String(release.tag_name || "").replace(/^v/i, "");
@@ -68,35 +80,142 @@ export async function checkForUpdate() {
     };
 }
 
-/**
- * Baixa o APK da atualização e abre o instalador do Android.
- * `onProgress(fração 0..1)` acompanha o download.
- */
-export async function downloadAndInstall(update, onProgress) {
-    if (!UPDATES_SUPPORTED || !update?.url) throw new Error("atualização indisponível");
+/** O Android instala a próxima atualização sem pedir confirmação? */
+export function canUpdateSilently() {
+    try {
+        return !!ApkInstaller?.canInstallSilently();
+    } catch {
+        return false;
+    }
+}
 
-    // Apaga APKs baixados antes (versões antigas ou download interrompido)
+const FAILED_KEY = "@updateFailedVersion";
+const CHECKED_KEY = "@updateCheckedAt";
+// a busca automática consulta o GitHub no máximo a cada 6 h (limite da API sem
+// login: 60 por hora por IP)
+const AUTO_CHECK_MS = 6 * 60 * 60 * 1000;
+
+/** Busca automática: a mesma do botão, mas no máximo a cada AUTO_CHECK_MS. */
+export async function checkForUpdateThrottled() {
+    const last = Number(await AsyncStorage.getItem(CHECKED_KEY).catch(() => null)) || 0;
+    if (Date.now() - last < AUTO_CHECK_MS) return null;
+    const result = await checkForUpdate();
+    await AsyncStorage.setItem(CHECKED_KEY, String(Date.now())).catch(() => { });
+    return result;
+}
+
+/** Versão que falhou ao instalar (a automática não tenta de novo). */
+export async function failedVersion() {
+    return AsyncStorage.getItem(FAILED_KEY).catch(() => null);
+}
+
+const apkPath = (version) => `${FileSystem.cacheDirectory}CasualNoMore-${version}.apk`;
+
+// download em andamento: { version, promise, listeners } (o automático e o
+// do botão dividem o mesmo, em vez de escreverem no mesmo arquivo)
+let current = null;
+
+/**
+ * Baixa o APK da atualização para o cache e retorna o file:// dele. Se a
+ * mesma versão já foi baixada inteira, reaproveita; se já está baixando,
+ * espera o mesmo download. `onProgress(fração 0..1)` acompanha o download.
+ */
+export async function downloadUpdate(update, onProgress) {
+    if (!UPDATES_SUPPORTED || !update?.url) throw new Error("atualização indisponível");
+    if (current?.version === update.version) {
+        if (onProgress) current.listeners.add(onProgress);
+        return current.promise;
+    }
+    const listeners = new Set(onProgress ? [onProgress] : []);
+    const promise = fetchApk(update, (p) => listeners.forEach(fn => fn(p)));
+    const mine = { version: update.version, promise, listeners };
+    current = mine;
+    try {
+        return await promise;
+    } finally {
+        if (current === mine) current = null;
+    }
+}
+
+async function fetchApk(update, onProgress) {
+    const target = apkPath(update.version);
+
+    // já baixado inteiro (mesmo tamanho da release): reaproveita
+    const info = await FileSystem.getInfoAsync(target).catch(() => null);
+    if (info?.exists && update.size > 0 && info.size === update.size) {
+        onProgress(1);
+        return target;
+    }
+
+    // apaga APKs de outras versões e downloads interrompidos
     const cached = await FileSystem.readDirectoryAsync(FileSystem.cacheDirectory).catch(() => []);
     await Promise.all(cached
         .filter(name => /^CasualNoMore-.*\.apk$/.test(name))
         .map(name => FileSystem.deleteAsync(`${FileSystem.cacheDirectory}${name}`, { idempotent: true })));
 
-    const target = `${FileSystem.cacheDirectory}CasualNoMore-${update.version}.apk`;
-
     const download = FileSystem.createDownloadResumable(update.url, target, {}, (p) => {
         const total = p.totalBytesExpectedToWrite || update.size;
-        if (total > 0) onProgress?.(Math.min(1, p.totalBytesWritten / total));
+        if (total > 0) onProgress(Math.min(1, p.totalBytesWritten / total));
     });
     const result = await download.downloadAsync();
     if (!result?.uri || (result.status && result.status >= 400)) {
+        await FileSystem.deleteAsync(target, { idempotent: true }).catch(() => { });
         throw new Error(`download falhou (HTTP ${result?.status})`);
     }
+    return result.uri;
+}
 
-    // O instalador precisa de um content:// com permissão de leitura
-    const contentUri = await FileSystem.getContentUriAsync(result.uri);
+/**
+ * Instala o APK baixado: pelo PackageInstaller (módulo nativo) ou, sem ele,
+ * pelo instalador comum do Android.
+ */
+export async function installDownloaded(uri, version) {
+    if (ApkInstaller) {
+        // uma instalação por vez: a segunda espera o resultado da primeira
+        if (installing) return;
+        installing = version ?? true;
+        try {
+            await ApkInstaller.install(uri);
+        } catch (err) {
+            installing = null;
+            throw err;
+        }
+        return;
+    }
+    // O instalador comum precisa de um content:// com permissão de leitura
+    const contentUri = await FileSystem.getContentUriAsync(uri);
     await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
         data: contentUri,
         flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
         type: "application/vnd.android.package-archive",
     });
 }
+
+/** Baixa e instala (botão de atualizar nas Configurações e no login). */
+export async function downloadAndInstall(update, onProgress) {
+    await installDownloaded(await downloadUpdate(update, onProgress), update.version);
+}
+
+/**
+ * Ouvir o resultado da instalação pelo módulo nativo:
+ * fn({ status: "pendingUserAction" | "success" | "aborted" | "failure", message }).
+ * Retorna a função para parar de ouvir.
+ */
+export function onInstallStatus(fn) {
+    const sub = ApkInstaller?.addListener?.("onStatus", fn);
+    return () => sub?.remove();
+}
+
+// Instalação em andamento (versão), até o Android responder. Em caso de sucesso
+// o app é encerrado, então só falha e cancelamento chegam aqui
+let installing = null;
+onInstallStatus(({ status, message }) => {
+    if (status !== "failure" && status !== "aborted") return;
+    const version = installing;
+    installing = null;
+    // falhou de verdade: a busca automática não baixa essa versão de novo
+    if (status === "failure" && typeof version === "string") {
+        AsyncStorage.setItem(FAILED_KEY, version).catch(() => { });
+    }
+    console.warn("[update] instalação", status, message);
+});

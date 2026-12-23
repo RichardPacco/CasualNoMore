@@ -6,9 +6,11 @@ const { createRequire } = require("node:module");
 const { load, ROOT } = require("./helpers/load");
 
 let opened = null; // ["app" | "sistema", href ou url]
+const appLeave = load("src/utils/appLeave.js");
 const { isSteamUrl, openLink, setInAppBrowser } = load("src/utils/openLink.js", {
     "expo-router": { router: { push: (href) => { opened = ["app", href]; } } },
     "react-native": { Linking: { openURL: async (url) => { opened = ["sistema", url]; } } },
+    "@/src/utils/appLeave": appLeave,
 });
 
 /** Para onde o link vai: "app", "sistema" ou null (nada). */
@@ -86,4 +88,22 @@ test("openLink: a URL chega intacta ao navegador interno", () => {
         assert.equal(destination(true, url), "app");
         assert.equal(urlOnScreen(opened[1]), url, name);
     }
+});
+
+test("abrir fora do app marca a saída (não instala a atualização nela); o navegador interno não", () => {
+    setInAppBrowser(true);
+    appLeave.clearExternalLeave();
+    openLink("https://example.com/");
+    assert.equal(appLeave.isRealLeave(), true); // ficou dentro do app
+    openLink("https://store.steampowered.com/app/1");
+    assert.equal(appLeave.isRealLeave(), false); // saiu para o app da Steam
+    assert.equal(appLeave.isRealLeave(), true); // a marca vale para uma saída só
+});
+
+test("tela que segura a instalação: nenhuma saída conta até soltar", () => {
+    const release = appLeave.holdAutoInstall();
+    assert.equal(appLeave.isRealLeave(), false);
+    release();
+    release(); // soltar duas vezes não desconta de outra tela
+    assert.equal(appLeave.isRealLeave(), true);
 });

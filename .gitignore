@@ -48,3 +48,8 @@ app-example
 # keystores de assinatura (nunca no repositório)
 *.jks
 *.keystore
+
+# módulos nativos locais (modules/): o código entra, o build não
+!modules/*/android/
+modules/*/android/build/
+modules/*/android/.cxx/

@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Android 12+: sem ela a sessão sempre pede confirmação, mesmo com o app sendo o próprio instalador -->
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+  <application>
+    <!-- recebe o resultado da instalação (PackageInstaller) -->
+    <receiver android:name="expo.modules.apkinstaller.InstallResultReceiver" android:exported="false" />
+  </application>
+</manifest>

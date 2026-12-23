@@ -8,6 +8,7 @@ import { useLanguage } from "@/src/i18n/LanguageContext";
 import { opensInApp } from "@/src/utils/openLink";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
+import { markExternalLeave } from "@/src/utils/appLeave";
 
 /** Domínio sem "www." para a linha de baixo do cabeçalho. */
 function hostOf(url) {
@@ -45,7 +46,10 @@ export default function WebScreen() {
 
     const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
     const reload = () => { setFailed(false); webRef.current?.reload(); };
-    const openExternal = () => Linking.openURL(nav.url || url).catch(err => console.error("Failed to open URL:", err));
+    const openExternal = () => {
+        markExternalLeave(); // não instala a atualização nessa saída (appLeave.js)
+        Linking.openURL(nav.url || url).catch(err => console.error("Failed to open URL:", err));
+    };
 
     return (
         <View style={styles.screen}>
@@ -85,6 +89,7 @@ export default function WebScreen() {
                     onError={() => setFailed(true)}
                     onShouldStartLoadWithRequest={req => {
                         if (opensInApp(req.url) || /^(about|data|blob):/i.test(req.url)) return true;
+                        markExternalLeave();
                         Linking.openURL(req.url).catch(() => { });
                         return false;
                     }}

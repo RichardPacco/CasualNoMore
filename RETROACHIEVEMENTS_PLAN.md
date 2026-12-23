@@ -651,6 +651,13 @@ Feito (v6.0.0):
 #### Card de carregamento padrão ✅
 - ✅ `SyncCard` (indicador girando ou ícone, título, status "X de Y", ação em pílula à direita e barra na cor de destaque) em todos os carregamentos: biblioteca (Steam e RA, inclusive a primeira sincronização), amigos e estatísticas do "Quero jogar" (`GameStatsBar`, com `SyncCardButton` para Parar/Atualizar). Sem "0 de 0" antes do total; a dica da primeira sincronização fica visível o tempo todo
 
+#### Atualização sem toque ✅
+- ✅ Módulo nativo local `modules/apk-installer` (PackageInstaller, `UPDATE_PACKAGES_WITHOUT_USER_ACTION`): a primeira atualização feita por ele pede confirmação; depois o app é o próprio instalador e, no Android 12+, as seguintes instalam sem confirmação. No Android 11 ou mais antigo sempre pede um toque em "Instalar"
+- ✅ `useAutoUpdate` (na raiz do app): busca a release no máximo a cada 6 h, baixa em segundo plano e instala só numa saída de verdade (`appLeave.js`: não ao abrir links para fora do app nem com a tela de login aberta)
+- ✅ Um download por vez (automático e botão dividem), APK reaproveitado, versão que falhou não é baixada de novo sozinha, aviso de falha e de limite do GitHub
+- ✅ "Verificar atualização" também no rodapé da tela de login
+- Testado nos emuladores com Android 13 (instalação sem confirmação, login e links não instalam) e Android 11 (com confirmação, cancelar e tentar de novo)
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

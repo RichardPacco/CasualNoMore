@@ -1,5 +1,6 @@
 import { AuthProvider } from "@/src/context/AuthContext";
 import { SettingsProvider } from "@/src/context/SettingsContext";
+import useAutoUpdate from "@/src/hooks/useAutoUpdate";
 import { LanguageProvider } from "@/src/i18n/LanguageContext";
 import { COLORS } from "@/src/theme/colors";
 import { useAppScheme } from "@/src/theme/theme";
@@ -29,6 +30,12 @@ SplashScreen.preventAutoHideAsync().catch(() => { });
 
 // Tema único escuro: telas que ainda consultam useColorScheme recebem "dark".
 Appearance.setColorScheme?.("dark");
+
+/** Atualização sem toque (ver useAutoUpdate), também na tela de login. */
+function AutoUpdate() {
+  useAutoUpdate();
+  return null;
+}
 
 /**
  * Layout raiz: carrega as fontes do redesign, providers (Language, Auth) e o
@@ -62,6 +69,7 @@ export default function RootLayout() {
           <LanguageProvider>
             <AuthProvider>
               <SettingsProvider>
+              <AutoUpdate />
               <Stack key={schemeVersion} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORS.bg } }}>
                 <Stack.Screen name="index" />
                 <Stack.Screen name="(tabs)" />

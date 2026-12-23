@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Linking } from "react-native";
+import { markExternalLeave } from "@/src/utils/appLeave";
 
 // Sites da Steam: o Android abre no app da Steam (quando instalado), então
 // não passam pelo navegador interno.
@@ -30,5 +31,7 @@ export function openLink(url) {
         router.push({ pathname: "/web", params: { url: encodeURIComponent(url) } });
         return;
     }
+    // fora do app: essa saída não instala a atualização (ver appLeave.js)
+    markExternalLeave();
     Linking.openURL(url).catch(err => console.error("Failed to open URL:", url, err));
 }

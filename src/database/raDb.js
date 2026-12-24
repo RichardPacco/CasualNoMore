@@ -460,3 +460,188 @@ export async function saveRaGameStats(gameId, stats) {
         STATS_COLUMNS.map(c => row[c] ?? null)
     );
 }
+
+// ---------- mural (conquistas da conta e de quem ela segue) ----------
+
+const FEED_COLUMNS_SQL = `
+    userUlid TEXT NOT NULL,
+    achievementId INTEGER NOT NULL,
+    hardcore INTEGER NOT NULL DEFAULT 0,
+    date INTEGER NOT NULL,
+    title TEXT,
+    description TEXT,
+    badge TEXT,
+    points INTEGER DEFAULT 0,
+    type TEXT,
+    gameId INTEGER,
+    gameTitle TEXT,
+    gameIcon TEXT,
+    consoleName TEXT,
+    PRIMARY KEY (userUlid, achievementId, hardcore)
+`;
+const FEED_COLUMNS = [
+    "userUlid", "achievementId", "hardcore", "date", "title", "description", "badge",
+    "points", "type", "gameId", "gameTitle", "gameIcon", "consoleName",
+];
+// período já buscado de cada pessoa (ms): newest = até quando, oldest = desde
+// quando; points = pontos dela na última busca (para pular quem não mudou)
+const FEED_CURSOR_COLUMNS_SQL = `
+    userUlid TEXT PRIMARY KEY NOT NULL,
+    newest INTEGER NOT NULL,
+    oldest INTEGER NOT NULL,
+    points TEXT
+`;
+
+const feedTable = (ulid) => ensureCustomTable(tableFor(ulid).replace("ra_games_", "ra_feed_"), FEED_COLUMNS_SQL);
+const feedCursorTable = (ulid) => ensureCustomTable(tableFor(ulid).replace("ra_games_", "ra_feed_cursor_"), FEED_CURSOR_COLUMNS_SQL);
+// quem o filtro do mural esconde (só da tela: continua sendo buscado e salvo)
+const feedHiddenTable = (ulid) => ensureCustomTable(tableFor(ulid).replace("ra_games_", "ra_feed_hidden_"), "userUlid TEXT PRIMARY KEY NOT NULL");
+
+/** ULIDs escondidos pelo filtro do mural (Set; vazio se der erro). */
+export async function getRaFeedHidden(ulid) {
+    try {
+        const table = await feedHiddenTable(ulid);
+        const rows = await runBetweenTransactions(db => db.getAllAsync(`SELECT userUlid FROM ${table}`));
+        return new Set(rows.map(r => r.userUlid));
+    } catch (err) {
+        console.error("[raDb] getRaFeedHidden failed", err);
+        return new Set();
+    }
+}
+
+/**
+ * Grava o filtro do mural (substitui o anterior). Só guarda a conta e quem
+ * ela segue agora (I4), conferido na mesma transação.
+ */
+export async function saveRaFeedHidden(ulid, ulids) {
+    try {
+        const [table, friends] = await Promise.all([feedHiddenTable(ulid), ensureRaFriendsTable(ulid)]);
+        await runInTransaction(async (db) => {
+            await db.runAsync(`DELETE FROM ${table}`);
+            for (const id of ulids) {
+                await db.runAsync(
+                    `INSERT OR IGNORE INTO ${table} (userUlid)
+                     SELECT ? WHERE ? = ? OR EXISTS (SELECT 1 FROM ${friends} WHERE ulid = ? AND following = 1)`,
+                    [id, id, ulid, id]
+                );
+            }
+        });
+    } catch (err) {
+        console.error("[raDb] saveRaFeedHidden failed", err);
+    }
+}
+
+/**
+ * Mural salvo da conta, só de `ulids` (quem aparece agora) e acima do piso
+ * (o `oldest` mais recente entre eles): { list, cursors (Map userUlid ->
+ * { newest, oldest, points }) }. Lido entre transações, para conquistas e
+ * cursores baterem.
+ */
+export async function getRaFeed(ulid, ulids) {
+    try {
+        const [table, cursorTable] = await Promise.all([feedTable(ulid), feedCursorTable(ulid)]);
+        if (ulids.length === 0) return { list: [], cursors: new Map() };
+        const marks = ulids.map(() => "?").join(", ");
+        return await runBetweenTransactions(async (db) => {
+            const cursors = await db.getAllAsync(`SELECT * FROM ${cursorTable} WHERE userUlid IN (${marks})`, ulids);
+            const floor = cursors.reduce((max, c) => Math.max(max, c.oldest), 0);
+            const rows = cursors.length === 0 ? [] : await db.getAllAsync(
+                `SELECT * FROM ${table} WHERE userUlid IN (${marks}) AND date >= ?`,
+                [...ulids, floor]
+            );
+            return {
+                list: rows.map(r => ({ ...r, hardcore: !!r.hardcore })),
+                cursors: new Map(cursors.map(c => [c.userUlid, { newest: c.newest, oldest: c.oldest, points: c.points }])),
+            };
+        });
+    } catch (err) {
+        console.error("[raDb] getRaFeed failed", err);
+        return null;
+    }
+}
+
+/**
+ * Grava uma busca de uma pessoa: o período [from, newest] que foi buscado e
+ * as conquistas que vieram nele. É a única gravação do mural e garante as
+ * regras (RETROACHIEVEMENTS_PLAN.md, "Mural do RA"), tudo numa transação:
+ * - só a conta ou quem ela segue agora (I4): uma busca que termina depois de
+ *   a pessoa ter deixado de ser seguida (e apagada do mural) é descartada;
+ * - o período novo é a união com o que está salvo agora (I2/I3), feita aqui,
+ *   contra a linha atual, e só se os dois se encostam (from <= newest salvo e
+ *   newest >= oldest salvo). Sem linha (pessoa nova, apagada ou banco limpo),
+ *   só uma atualização cria o período, e com só o que foi buscado; descer sem
+ *   linha é recusado (criaria um pedaço antigo solto, sem nada até hoje).
+ *   Assim um período velho guardado na memória nunca volta sem as conquistas (I1);
+ * - nada é gravado depois de cancelar (I7): `alive()` é conferido dentro da
+ *   transação (as transações são em fila, então nada passa no meio).
+ * `points`: pontos da pessoa nesta busca (undefined mantém os salvos).
+ * Devolve { saved, reason ("cancelled" | "unfollowed" | "stale"), cursor }.
+ */
+export async function recordFeedFetch(ulid, userUlid, { from, newest, points, unlocks = [], mode = "refresh", alive = () => true }) {
+    const [table, cursorTable, friends] = await Promise.all([feedTable(ulid), feedCursorTable(ulid), ensureRaFriendsTable(ulid)]);
+    let result = { saved: false, reason: null, cursor: null };
+    await runInTransaction(async (db) => {
+        if (!alive()) {
+            result = { saved: false, reason: "cancelled", cursor: null };
+            return;
+        }
+        if (userUlid !== ulid) {
+            const row = await db.getFirstAsync(`SELECT following FROM ${friends} WHERE ulid = ?`, [userUlid]);
+            if (!row?.following) {
+                result = { saved: false, reason: "unfollowed", cursor: null };
+                return;
+            }
+        }
+        const current = await db.getFirstAsync(`SELECT newest, oldest, points FROM ${cursorTable} WHERE userUlid = ?`, [userUlid]);
+        const saved = current && { newest: current.newest, oldest: current.oldest, points: current.points };
+        if (current ? !(from <= current.newest && newest >= current.oldest) : mode === "older") {
+            result = { saved: false, reason: "stale", cursor: saved || null };
+            return;
+        }
+        for (const u of unlocks) {
+            const row = { ...u, hardcore: u.hardcore ? 1 : 0 };
+            await db.runAsync(
+                `INSERT OR REPLACE INTO ${table} (${FEED_COLUMNS.join(", ")}) VALUES (${FEED_COLUMNS.map(() => "?").join(", ")})`,
+                FEED_COLUMNS.map(c => row[c] ?? null)
+            );
+        }
+        const cursor = {
+            newest: current ? Math.max(current.newest, newest) : newest,
+            oldest: current ? Math.min(current.oldest, from) : from,
+            points: points === undefined ? current?.points ?? null : points,
+        };
+        await db.runAsync(
+            `INSERT OR REPLACE INTO ${cursorTable} (userUlid, newest, oldest, points) VALUES (?, ?, ?, ?)`,
+            [userUlid, cursor.newest, cursor.oldest, cursor.points]
+        );
+        result = { saved: true, reason: null, cursor };
+    });
+    return result;
+}
+
+/**
+ * Apaga do mural quem a conta não segue mais: conquistas, período salvo e
+ * filtro, numa transação. A conta nunca sai. Chamar depois de gravar a lista
+ * de amigos (`followingUlids`: quem a conta segue agora).
+ */
+export async function pruneRaFeed(ulid, followingUlids) {
+    try {
+        const [table, cursorTable, hiddenTable] = await Promise.all([feedTable(ulid), feedCursorTable(ulid), feedHiddenTable(ulid)]);
+        const keep = new Set([ulid, ...followingUlids]);
+        await runInTransaction(async (db) => {
+            const users = new Set([
+                ...(await db.getAllAsync(`SELECT DISTINCT userUlid FROM ${table}`)).map(r => r.userUlid),
+                ...(await db.getAllAsync(`SELECT userUlid FROM ${cursorTable}`)).map(r => r.userUlid),
+                ...(await db.getAllAsync(`SELECT userUlid FROM ${hiddenTable}`)).map(r => r.userUlid),
+            ]);
+            for (const user of users) {
+                if (keep.has(user)) continue;
+                await db.runAsync(`DELETE FROM ${table} WHERE userUlid = ?`, [user]);
+                await db.runAsync(`DELETE FROM ${cursorTable} WHERE userUlid = ?`, [user]);
+                await db.runAsync(`DELETE FROM ${hiddenTable} WHERE userUlid = ?`, [user]);
+            }
+        });
+    } catch (err) {
+        console.error("[raDb] pruneRaFeed failed", err);
+    }
+}

@@ -10,11 +10,13 @@ import UnderlineTabs from "@/src/components/UnderlineTabs";
 import { AppText, Button } from "@/src/components/ui";
 import Pressable from "@/src/components/ui/Pressable";
 import { AuthContext } from "@/src/context/AuthContext";
-import { getRaFriends, saveRaFriends } from "@/src/database/raDb";
+import { getRaFriends, pruneRaFeed, saveRaFriends } from "@/src/database/raDb";
+import useFeedPeopleFilter from "@/src/hooks/useFeedPeopleFilter";
 import useStaleGuard from "@/src/hooks/useStaleGuard";
 import { useLanguage } from "@/src/i18n/LanguageContext";
 import { COLORS, FONTS } from "@/src/theme/colors";
 import { themedStyles } from "@/src/theme/theme";
+import RaFeed from "@/src/screens/RaFeed";
 import { FRIEND_SORT_LABELS, RA_FRIEND_SORTS, sortRaFriends } from "@/src/utils/friendSort";
 
 /**
@@ -91,19 +93,25 @@ export default function RaFriends({ navigation }) {
     const [sortVisible, setSortVisible] = useState(false);
     const startRequest = useStaleGuard(ulid);
 
-    /** Busca as duas listas no RA e grava no banco. */
+    /** Busca as duas listas no RA e grava no banco. Devolve a lista nova (null se falhou ou a conta mudou). */
     const load = useCallback(async () => {
         const isStale = startRequest();
         try {
             const [following, followers] = await Promise.all([getUsersIFollow(), getUsersFollowingMe()]);
-            if (isStale()) return;
+            if (isStale()) return null;
             const merged = mergeRelations(following.results, followers.results);
             setList(merged);
             setError(false);
-            if (ulid) await saveRaFriends(ulid, merged);
+            if (ulid) {
+                await saveRaFriends(ulid, merged);
+                // quem a conta não segue mais sai do mural (conquistas, período e filtro)
+                await pruneRaFeed(ulid, merged.filter(f => f.following).map(f => f.ulid));
+            }
+            return merged;
         } catch (err) {
             console.warn("[RaFriends] falhou", err?.message);
             if (!isStale()) setError(true);
+            return null;
         } finally {
             if (!isStale()) setLoading(false);
         }
@@ -131,6 +139,10 @@ export default function RaFriends({ navigation }) {
         try { await load(); } finally { setRefreshing(false); }
     }, [load]);
 
+    // Mural: quem a conta segue e o filtro de pessoas (o painel fica aqui, na raiz, para cobrir a tela toda)
+    const followingList = useMemo(() => list.filter(f => f.following), [list]);
+    const feedFilter = useFeedPeopleFilter({ ulid, following: followingList, friendsReady: !loading, tr });
+
     const counts = useMemo(() => ({
         following: list.filter(f => f.following).length,
         followers: list.filter(f => f.follower).length,
@@ -157,20 +169,34 @@ export default function RaFriends({ navigation }) {
                     tabs={[
                         { key: "following", label: tr("following"), count: counts.following },
                         { key: "followers", label: tr("followers"), count: counts.followers },
+                        { key: "feed", label: tr("feedTab") },
                     ]}
                     value={relation}
                     onChange={setRelation}
                 />
-                <GameSearchField value={query} onChange={setQuery} placeholder={tr("searchFriendsPlaceholder")} />
-                <SortLine
-                    label={sortLabel}
-                    dir={sort === "name" ? "asc" : "desc"}
-                    onPress={() => setSortVisible(true)}
-                    accessibilityLabel={tr("sortButton", { sort: sortLabel })}
-                />
+                {relation !== "feed" && (
+                    <>
+                        <GameSearchField value={query} onChange={setQuery} placeholder={tr("searchFriendsPlaceholder")} />
+                        <SortLine
+                            label={sortLabel}
+                            dir={sort === "name" ? "asc" : "desc"}
+                            onPress={() => setSortVisible(true)}
+                            accessibilityLabel={tr("sortButton", { sort: sortLabel })}
+                        />
+                    </>
+                )}
             </View>
 
-            {loading ? (
+            {relation === "feed" ? (
+                <RaFeed
+                    key={ulid}
+                    following={followingList}
+                    friendsReady={!loading}
+                    reloadFriends={load}
+                    filter={feedFilter}
+                    navigation={navigation}
+                />
+            ) : loading ? (
                 <View style={styles.center}><ActivityIndicator size="large" color={COLORS.accent} /></View>
             ) : (
                 <PullToRefresh refreshing={refreshing} onRefresh={onRefresh}>
@@ -200,6 +226,38 @@ export default function RaFriends({ navigation }) {
                 selected={sort}
                 onSelect={setSort}
             />
+
+            <RadioSheet
+                visible={feedFilter.sheet.visible}
+                onClose={feedFilter.sheet.close}
+                title={tr("feedPeopleTitle")}
+                options={feedFilter.people}
+                selected={feedFilter.sheet.selected}
+                onSelect={feedFilter.sheet.toggle}
+                multiple
+                extra={
+                    <View style={styles.sheetActions}>
+                        <Pressable
+                            onPress={feedFilter.sheet.showAll}
+                            disabled={feedFilter.sheet.allShown}
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: feedFilter.sheet.allShown }}
+                            hitSlop={8}
+                        >
+                            <Text style={[styles.sheetAction, feedFilter.sheet.allShown && styles.sheetActionOff]}>{tr("feedPeopleShowAll")}</Text>
+                        </Pressable>
+                        <Pressable
+                            onPress={feedFilter.sheet.hideAll}
+                            disabled={feedFilter.sheet.allHidden}
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: feedFilter.sheet.allHidden }}
+                            hitSlop={8}
+                        >
+                            <Text style={[styles.sheetAction, feedFilter.sheet.allHidden && styles.sheetActionOff]}>{tr("feedPeopleHideAll")}</Text>
+                        </Pressable>
+                    </View>
+                }
+            />
         </View>
     );
 }
@@ -227,4 +285,7 @@ const styles = themedStyles(() => ({
     // mútuo: texto na cor de destaque, sem pílula
     mutual: { fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.accent },
     empty: { alignItems: "center", paddingVertical: 60, paddingHorizontal: 12, gap: 12 },
+    sheetActions: { flexDirection: "row", gap: 20, paddingVertical: 8 },
+    sheetAction: { fontFamily: FONTS.bodySemibold, fontSize: 14, color: COLORS.accent },
+    sheetActionOff: { color: COLORS.textMuted },
 }));

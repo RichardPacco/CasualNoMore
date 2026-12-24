@@ -10,12 +10,12 @@ import { themedStyles } from "@/src/theme/theme";
  * com um check à direita.
  */
 
-/** Opção de escolha única: nome, contagem opcional e o check. */
-export function OptionRow({ label, count, on, onPress, compact = false }) {
+/** Opção (escolha única, ou várias com role "checkbox"): nome, contagem opcional e o check. */
+export function OptionRow({ label, count, on, onPress, compact = false, role = "radio" }) {
     return (
         <Pressable
             onPress={onPress}
-            accessibilityRole="radio"
+            accessibilityRole={role}
             accessibilityState={{ checked: on }}
             accessibilityLabel={count != null ? `${label}, ${count}` : label}
             style={({ pressed }) => [styles.row, compact && styles.compact, { opacity: pressed ? 0.7 : 1 }]}

@@ -25,11 +25,19 @@ const HIDDEN_OFFSET = Dimensions.get("window").height; // deslocamento do painel
  * abas sublinhadas embaixo da lista. Com ela, escolher aplica na
  * hora e o painel fica aberto (fecha no X, fora dele ou no voltar);
  * `optionsTitle` dá um título para a lista de cima.
+ *
+ * Várias escolhas: `multiple` (selected é um Set; tocar marca/desmarca e o
+ * painel fica aberto). `extra`: algo acima da lista (ex.: "marcar todas").
  */
-export default function RadioSheet({ visible, onClose, title, options, selected, onSelect, counts, optionsTitle, secondary }) {
+export default function RadioSheet({ visible, onClose, title, options, selected, onSelect, counts, optionsTitle, secondary, multiple = false, extra = null }) {
     const { t } = useLanguage();
     const anim = useRef(new Animated.Value(HIDDEN_OFFSET)).current;
     const closingRef = useRef(false);
+    // sempre o onClose mais recente: o voltar do Android e a animação de saída
+    // guardam o `close` de quando começaram, e o onClose de então pode estar
+    // velho (ex.: escolhas feitas com o painel aberto)
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
     // Esconde a tab bar enquanto o painel está aberto
     useEffect(() => {
@@ -51,7 +59,7 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
         Animated.timing(anim, { toValue: HIDDEN_OFFSET, duration: 200, useNativeDriver: true }).start(({ finished }) => {
             closingRef.current = false;
             // interrompida = o painel já saiu da tela (a escolha trocou de tela)
-            if (finished) onClose();
+            if (finished) onCloseRef.current();
         });
     };
 
@@ -91,18 +99,20 @@ export default function RadioSheet({ visible, onClose, title, options, selected,
                 </View>
 
                 {optionsTitle ? <AppText variant="label">{optionsTitle}</AppText> : null}
-                <ScrollView style={styles.options} accessibilityRole="radiogroup">
+                {extra}
+                <ScrollView style={styles.options} accessibilityRole={multiple ? undefined : "radiogroup"}>
                     {options.map((opt) => (
                         <OptionRow
                             key={opt.value}
                             label={opt.label}
                             count={counts ? counts[opt.value] : null}
-                            on={selected === opt.value}
+                            on={multiple ? selected.has(opt.value) : selected === opt.value}
                             compact={options.length > 8}
+                            role={multiple ? "checkbox" : "radio"}
                             onPress={() => {
                                 onSelect(opt.value);
-                                // com a segunda escolha, o painel fica aberto
-                                if (!secondary) close();
+                                // com a segunda escolha (ou várias), o painel fica aberto
+                                if (!secondary && !multiple) close();
                             }}
                         />
                     ))}

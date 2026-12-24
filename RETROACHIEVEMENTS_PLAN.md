@@ -658,6 +658,15 @@ Feito (v6.0.0):
 - ✅ "Verificar atualização" também no rodapé da tela de login
 - Testado nos emuladores com Android 13 (instalação sem confirmação, login e links não instalam) e Android 11 (com confirmação, cancelar e tentar de novo)
 
+#### Mural do RA ✅
+- ✅ Terceira aba "Mural" em Amigos do RA: conquistas da conta e de quem ela segue, da mais nova para a mais antiga, por dia, com o dono uma vez por sequência, no visual das listas do app; tocar abre o jogo
+- ✅ Salvo no banco (`ra_feed_<ulid>`, `ra_feed_cursor_<ulid>`): abre na hora; a cada visita recarrega quem a conta segue e busca só quem mudou de pontos (a conta sempre). A gravação (`recordFeedFetch`) só aceita a conta e quem ela segue, e o período de cada pessoa só cresce (nunca abre buraco)
+- ✅ Rolagem infinita para trás em janelas de 14 dias (até 2012), puxar para atualizar, voltar ao topo
+- ✅ Filtro de pessoas ("Pessoas: Todas", `ra_feed_hidden_<ulid>`): só esconde da tela; todo mundo continua sendo atualizado; o painel de escolha (`RadioSheet`) ganhou o modo de várias escolhas e o voltar do Android não perde mais as escolhas
+- ✅ Deixar de seguir apaga a pessoa do mural (conquistas, período e filtro); voltar a seguir começa do zero
+- ✅ Sem conexão, key revogada ou limite do RA avisam, com "tentar de novo"
+- Limites conhecidos: uma pessoa com erro que nunca passa segura o "carregar mais antigas" de todos (aparece o aviso); falha só de uma pessoa ao atualizar não tem aviso com o nome; conquista offline enviada mais de 24 h depois e conquista de 0 pontos podem não aparecer
+
 ## 6. Textos novos (i18n)
 
 Adicionar em `src/i18n/translations.js`, PT e EN:

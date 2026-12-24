@@ -267,6 +267,18 @@ export function getUsersIFollow() {
     return fetchAllPages("GetUsersIFollow");
 }
 
+/**
+ * Conquistas desbloqueadas por `u` (nome ou ULID) entre `from` e `to`
+ * (milissegundos). Cada item tem Date, HardcoreMode, AchievementID, Title,
+ * BadgeName, Points, GameID, GameTitle, GameIcon, ConsoleName...
+ */
+export async function getAchievementsEarnedBetween(u, from, to, { signal } = {}) {
+    const list = await raFetch("GetAchievementsEarnedBetween", {
+        u, f: Math.floor(from / 1000), t: Math.floor(to / 1000),
+    }, { signal });
+    return Array.isArray(list) ? list : [];
+}
+
 /** Quem segue o dono da key (todas as páginas). */
 export function getUsersFollowingMe() {
     return fetchAllPages("GetUsersFollowingMe");
